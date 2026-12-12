@@ -1,18 +1,63 @@
 {
+  "id": "./",
   "name": "QA Radar Pro — Fallos, Mejoras e Ideas",
-  "short_name": "QA Radar",
-  "description": "App móvil interactiva para capturar, recortar, anotar y organizar fallos, mejoras e ideas de tus apps.",
+  "short_name": "QA Radar Pro",
+  "description": "App móvil y de escritorio (PWA) para capturar, recortar, anotar y organizar fallos, mejoras e ideas de tus apps en máxima calidad.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
   "background_color": "#090B10",
   "theme_color": "#090B10",
+  "categories": ["productivity", "developer", "utilities"],
   "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
     {
       "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Captura + Anotar",
+      "short_name": "Capturar",
+      "description": "Subir o pegar captura y abrir el editor pro",
+      "url": "./index.html?action=capture",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Nuevo Fallo (Bug)",
+      "short_name": "Nuevo Fallo",
+      "description": "Registrar un nuevo fallo rápidamente",
+      "url": "./index.html?action=bug",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Nueva Idea",
+      "short_name": "Nueva Idea",
+      "description": "Guardar una mejora o idea nueva",
+      "url": "./index.html?action=idea",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
     }
   ]
 }

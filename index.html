@@ -10,7 +10,9 @@
   <meta name="apple-mobile-web-app-title" content="QA Radar Pro" />
   <title>QA Radar Pro — Fallos, Mejoras e Ideas</title>
   <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
   <style>
     :root {
       --bg: #090B10;
@@ -118,10 +120,13 @@
 
     #appShell {
       width: 100%;
-      max-width: 980px;
+      max-width: 1120px;
       margin: 0 auto;
       min-height: 100dvh;
-      background: var(--bg);
+      background:
+        radial-gradient(640px 260px at 12% -6%, var(--accent-soft), transparent 70%),
+        radial-gradient(520px 220px at 88% -8%, rgba(56, 189, 248, 0.1), transparent 70%),
+        var(--bg);
       position: relative;
       display: flex;
       flex-direction: column;
@@ -1758,6 +1763,88 @@
     @keyframes slideDown { from { transform: translateY(-14px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
     /* ===== MOBILE ERGONOMICS & SMALL SCREENS ===== */
+    .qa-card {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), var(--shadow-sm);
+    }
+    @media (hover: hover) {
+      .qa-card:hover {
+        transform: translateY(-2px);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), var(--shadow);
+      }
+    }
+    @media (min-width: 1020px) {
+      body:not(.mobile-frame-on) .feed-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      body:not(.mobile-frame-on) .bottom-nav {
+        max-width: 1120px;
+      }
+    }
+
+    .install-pill-btn {
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 4px 14px var(--accent-glow);
+      transition: transform 0.14s, filter 0.14s;
+    }
+    .install-pill-btn:hover { filter: brightness(1.08); }
+
+    .quick-kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+    .qk-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+      text-align: left;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+      transition: border-color 0.14s, transform 0.14s;
+    }
+    .qk-pill:hover { border-color: var(--accent); }
+    .qk-pill strong { font-size: 16px; font-weight: 800; line-height: 1.15; }
+    .qk-pill span { font-size: 10.5px; color: var(--text-3); font-weight: 600; }
+
+    .nav-tab.active {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .drop-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 160;
+      background: rgba(9, 11, 16, 0.86);
+      backdrop-filter: blur(10px);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .drop-card {
+      width: min(92vw, 440px);
+      padding: 36px 24px;
+      border-radius: 24px;
+      border: 2.5px dashed var(--accent);
+      background: var(--surface);
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
     @media (max-width: 480px) {
       .input, .textarea, .select, .search-bar input { font-size: 16px; }
       .two-col { grid-template-columns: 1fr; }
@@ -1766,13 +1853,17 @@
       .speed-dial-grid { gap: 8px; }
       .ed-btn { padding: 0 8px; font-size: 12px; }
       .ed-btn.save { padding: 0 11px; }
+      .quick-kpi-strip { gap: 5px; }
+      .qk-pill { padding: 7px 7px; }
     }
-    @media (max-width: 375px) {
+    @media (max-width: 390px) {
       .top-header { padding-left: 10px; padding-right: 10px; }
-      .project-select { max-width: 125px; font-size: 14px; }
+      .project-select { max-width: 112px; font-size: 13.5px; }
       .session-pill-btn { padding: 0 8px; }
       #sessionBtnText { display: none; }
       .session-pill-btn.live #sessionBtnText { display: inline; }
+      .install-pill-btn span.inst-txt { display: none; }
+      .install-pill-btn { padding: 0 9px; }
       .icon-btn { width: 33px; height: 33px; }
       .tool-btn { min-width: 50px; }
     }
@@ -1801,6 +1892,9 @@
       </div>
 
       <div class="header-actions">
+        <button id="btnInstallApp" class="install-pill-btn" title="Instalar QA Radar Pro como App en PC o Móvil">
+          <span>📲</span><span class="inst-txt">Instalar</span>
+        </button>
         <button id="btnSessionToggle" class="session-pill-btn" title="Sesión de pruebas QA">
           <span id="sessionBtnDot">⏱</span>
           <span id="sessionBtnText">Sesión</span>
@@ -2212,6 +2306,7 @@
     </div>
     <div class="ed-top-group">
       <button id="edCompareOrig" class="ed-btn" title="Mantener para ver original">👁️ Orig</button>
+      <button id="edCopyImg" class="ed-btn" title="Copiar PNG anotado al portapapeles">📋</button>
       <button id="edDownload" class="ed-btn" title="Descargar PNG">⬇️</button>
       <button id="edSave" class="ed-btn save">✓ Guardar</button>
     </div>
@@ -2251,7 +2346,8 @@
     <button class="tool-btn" data-tool="highlight"><span class="t-ico">🖍️</span><span>Resaltar</span></button>
     <button class="tool-btn" data-tool="pin"><span class="t-ico">🔢</span><span>Pin 1-2</span></button>
     <button class="tool-btn" data-tool="text"><span class="t-ico">🔤</span><span>Texto</span></button>
-    <button class="tool-btn" data-tool="magnifier"><span class="t-ico">🔍</span><span>Lupa 2×</span></button>
+    <button class="tool-btn" data-tool="magnifier"><span class="t-ico">🔍</span><span>Lupa</span></button>
+    <button class="tool-btn" data-tool="spotlight"><span class="t-ico">🎯</span><span>Foco</span></button>
     <button class="tool-btn" data-tool="blur"><span class="t-ico">🌫️</span><span>Pixelar</span></button>
     <button class="tool-btn" data-tool="line"><span class="t-ico">📏</span><span>Línea</span></button>
     <button class="tool-btn" data-tool="pan"><span class="t-ico">✋</span><span>Mano</span></button>
@@ -2266,6 +2362,7 @@
     <div class="ed-top-group">
       <button id="lbZoomOut" class="ed-btn">−</button>
       <button id="lbZoomIn" class="ed-btn">+</button>
+      <button id="lbCopyImg" class="ed-btn" title="Copiar imagen PNG">📋</button>
       <button id="lbEdit" class="ed-btn active">✏️ Anotar</button>
       <button id="lbDownload" class="ed-btn">⬇️</button>
     </div>
@@ -2351,6 +2448,12 @@
       <button id="btnSettingsClose" class="icon-btn" style="width:32px;height:32px">✕</button>
     </div>
     <div class="sheet-body">
+      <div class="panel-card" style="margin:0;background:linear-gradient(135deg,var(--accent-soft),rgba(56,189,248,0.1));border-color:var(--accent)">
+        <div class="panel-title" style="margin-bottom:6px"><span>📲 Instalar como App (PC y Móvil)</span><span id="pwaStatusBadge" class="badge-id">Web</span></div>
+        <p style="margin:0 0 10px;font-size:12px;color:var(--text-2)">Instálala en el escritorio de Windows/Mac o en la pantalla de inicio de tu teléfono para abrirla en ventana propia, a pantalla completa y sin internet.</p>
+        <button id="btnSetInstallApp" class="btn btn-primary btn-block">📲 Instalar QA Radar Pro ahora</button>
+      </div>
+
       <div class="field">
         <span class="field-label">Color de acento</span>
         <div class="pill-group" id="accentPicker">
@@ -2367,8 +2470,9 @@
         <div class="field">
           <span class="field-label">Calidad de capturas</span>
           <select id="setImgQuality" class="select">
-            <option value="1600">HD Optimizado (1600px)</option>
-            <option value="2200">Ultra Nitidez (2200px)</option>
+            <option value="1600">HD Ligero (1600px · Compacto)</option>
+            <option value="2400">Ultra HD 2K (2400px · PNG Nítido)</option>
+            <option value="3840">Original 4K (3840px · Sin pérdida)</option>
           </select>
         </div>
         <div class="field">
@@ -2405,6 +2509,27 @@
         </div>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- ===== PWA INSTALL GUIDE MODAL ===== -->
+<div id="installModal" class="modal-backdrop center-desktop hidden">
+  <div class="sheet" style="max-width:460px">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h2>📲 Instalar QA Radar Pro</h2>
+      <button id="btnInstallModalClose" class="icon-btn" style="width:32px;height:32px">✕</button>
+    </div>
+    <div id="installModalBody" class="sheet-body"></div>
+  </div>
+</div>
+
+<!-- ===== GLOBAL DRAG & DROP OVERLAY ===== -->
+<div id="dropOverlay" class="drop-overlay hidden">
+  <div class="drop-card">
+    <div style="font-size:44px;margin-bottom:10px">📸</div>
+    <h3 style="margin:0 0 6px;font-size:19px">Suelta tu captura aquí</h3>
+    <p style="margin:0;color:var(--text-2);font-size:13px">Se abrirá directo en el Editor Pro en máxima calidad para recortar y marcar</p>
   </div>
 </div>
 
@@ -2498,7 +2623,7 @@
   const DEFAULT_SETTINGS = {
     theme: 'dark',
     accent: 'indigo',
-    imgMaxEdge: 1600,
+    imgMaxEdge: 2400,
     mobileFrame: false,
     projects: ['AIOStreams Ultra', 'Mi App'],
     platforms: ['📱 Móvil Android', '📺 Google TV', '📺 Sony TV', '💻 Windows', '🌐 Web / PC', '🍎 iOS'],
@@ -2749,7 +2874,7 @@
   };
 
   /* ==================== IMAGE NORMALIZATION & MOCK GENERATOR ==================== */
-  function fileToOptimizedImage(fileOrBlob, maxEdge = state.settings.imgMaxEdge || 1600) {
+  function fileToOptimizedImage(fileOrBlob, maxEdge = state.settings.imgMaxEdge || 2400) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = () => reject(new Error('Error leyendo archivo'));
@@ -2766,9 +2891,12 @@
           c.width = w;
           c.height = h;
           const ctx = c.getContext('2d');
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(img, 0, 0, w, h);
-          const isPng = (fileOrBlob.type || '').includes('png') && w * h <= 2200000;
-          const dataUrl = isPng ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.9);
+          const mime = (fileOrBlob.type || '').toLowerCase();
+          const keepLosslessPng = maxEdge >= 3840 || (mime.includes('png') && w * h <= 6500000) || (!mime.includes('jpeg') && !mime.includes('jpg') && maxEdge >= 2400 && w * h <= 4500000);
+          const dataUrl = keepLosslessPng ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.94);
           resolve({
             id: uid(),
             src: dataUrl,
@@ -2783,6 +2911,19 @@
       };
       reader.readAsDataURL(fileOrBlob);
     });
+  }
+
+  async function copyImageDataUrl(dataUrl) {
+    try {
+      if (navigator.clipboard?.write && window.ClipboardItem) {
+        const blob = dataUrlToBlob(dataUrl);
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        showToast('Imagen PNG copiada al portapapeles 📋', 'ok');
+        return true;
+      }
+    } catch {}
+    showToast('Tu navegador no permite copiar PNG directo; usa ⬇️ Descargar', 'err');
+    return false;
   }
 
   function createBlankCanvasImage(kind) {
@@ -3166,18 +3307,32 @@
   function renderFeed() {
     const items = getFilteredItems();
     const host = $('view-feed');
+    const base = state.projectFilter === 'all' ? state.items : state.items.filter(x => x.project === state.projectFilter);
+    const nOpen = base.filter(x => x.status !== 'done' && x.status !== 'discarded').length;
+    const nCrit = base.filter(x => (x.priority === 'P0' || x.priority === 'P1') && x.status !== 'done' && x.status !== 'discarded').length;
+    const nShots = base.reduce((acc, x) => acc + (x.images?.length || 0), 0);
+    const nDone = base.filter(x => x.status === 'done').length;
+
+    const stripHtml = base.length ? `
+      <div class="quick-kpi-strip">
+        <button class="qk-pill" onclick="window.__qaQuickChip('open')"><strong style="color:var(--accent)">${nOpen}</strong><span>Abiertos</span></button>
+        <button class="qk-pill" onclick="window.__qaQuickChip('critical')"><strong style="color:var(--bug)">${nCrit}</strong><span>🔥 P0/P1</span></button>
+        <button class="qk-pill" onclick="window.__qaQuickChip('hasimg')"><strong style="color:var(--idea)">${nShots}</strong><span>📸 Capturas</span></button>
+        <button class="qk-pill" onclick="window.__qaQuickStatus('done')"><strong style="color:var(--ok)">${nDone}</strong><span>✅ Listos</span></button>
+      </div>` : '';
+
     if (items.length === 0) {
-      host.innerHTML = `
+      host.innerHTML = stripHtml + `
         <div class="empty-state">
           <div class="empty-ico">🎯</div>
           <strong style="font-size:16px;color:var(--text)">Sin registros con este filtro</strong>
-          <p style="margin:0;max-width:300px;font-size:13px">Pulsa el botón <b>+</b> de abajo para capturar una pantalla, anotar un fallo o guardar una idea en segundos.</p>
+          <p style="margin:0;max-width:300px;font-size:13px">Pulsa el botón <b>+</b> de abajo (o arrastra / pega una captura) para recortar, anotar y guardar en máxima calidad.</p>
           <button class="btn btn-primary" onclick="window.__qaOpenNew('capture')">📸 Capturar y Anotar ahora</button>
         </div>`;
       return;
     }
 
-    host.innerHTML = `<div class="feed-grid">${items.map(renderCardHtml).join('')}</div>`;
+    host.innerHTML = stripHtml + `<div class="feed-grid">${items.map(renderCardHtml).join('')}</div>`;
   }
 
   function renderCardHtml(it) {
@@ -4033,7 +4188,28 @@
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
 
-    if (a.type === 'blur') {
+    if (a.type === 'spotlight') {
+      const rx = Math.max(0, Math.min(a.x, a.x + a.w));
+      const ry = Math.max(0, Math.min(a.y, a.y + a.h));
+      const rw = Math.max(8, Math.abs(a.w));
+      const rh = Math.max(8, Math.abs(a.h));
+      const rad = Math.min(16 * unit, rw / 4, rh / 4);
+      // Darken everything OUTSIDE the spotlight box using evenodd path!
+      ctx.save();
+      ctx.fillStyle = 'rgba(4, 7, 14, 0.68)';
+      ctx.beginPath();
+      ctx.rect(0, 0, natW, natH);
+      ctx.roundRect(rx, ry, rw, rh, rad);
+      ctx.fill('evenodd');
+      ctx.shadowColor = a.color || '#38BDF8';
+      ctx.shadowBlur = 18 * unit;
+      ctx.strokeStyle = a.color || '#38BDF8';
+      ctx.lineWidth = Math.max(2.5, sw * 0.9);
+      ctx.beginPath();
+      ctx.roundRect(rx, ry, rw, rh, rad);
+      ctx.stroke();
+      ctx.restore();
+    } else if (a.type === 'blur') {
       const rx = Math.max(0, Math.round(Math.min(a.x, a.x + a.w)));
       const ry = Math.max(0, Math.round(Math.min(a.y, a.y + a.h)));
       const rw = Math.min(natW - rx, Math.round(Math.abs(a.w)));
@@ -4270,7 +4446,7 @@
 
   function getAnnotationBounds(a, natW, natH) {
     const unit = Math.max(natW, natH) / 900;
-    if (a.type === 'rect' || a.type === 'circle' || a.type === 'blur') {
+    if (a.type === 'rect' || a.type === 'circle' || a.type === 'blur' || a.type === 'spotlight') {
       return { x: Math.min(a.x, a.x + a.w), y: Math.min(a.y, a.y + a.h), w: Math.abs(a.w), h: Math.abs(a.h) };
     }
     if (a.type === 'arrow' || a.type === 'line') {
@@ -4296,7 +4472,7 @@
   }
 
   function translateAnnotation(a, dx, dy) {
-    if (a.type === 'rect' || a.type === 'circle' || a.type === 'blur' || a.type === 'pin' || a.type === 'text') {
+    if (a.type === 'rect' || a.type === 'circle' || a.type === 'blur' || a.type === 'spotlight' || a.type === 'pin' || a.type === 'text') {
       a.x += dx; a.y += dy;
     } else if (a.type === 'arrow' || a.type === 'line') {
       a.x1 += dx; a.y1 += dy; a.x2 += dx; a.y2 += dy;
@@ -4341,6 +4517,7 @@
     color: '#FF3B5C',
     size: 4,
     fillShape: false,
+    magZoom: 2.2,
     nextPin: 1,
     zoom: 1,
     panX: 0,
@@ -4631,10 +4808,14 @@
         extra = `<span style="font-size:11.5px;color:#94A3B8;white-space:nowrap">Sig: #${this.nextPin}</span>
                  <button class="ed-btn" style="height:28px" onclick="window.__edResetPin()">Reset 1</button>`;
       } else if (this.tool === 'magnifier') {
-        extra = `<span style="font-size:11.5px;color:#38BDF8;white-space:nowrap">🔍 Arrastra o toca para ampliar 2.2×</span>`;
+        extra = [2.2, 3.0, 4.0].map(z => `<button class="ed-btn ${this.magZoom===z?'active':''}" style="height:28px;padding:0 7px" onclick="window.__edMagZoom(${z})">${z===2.2?'2×':z+'×'}</button>`).join('');
+      } else if (this.tool === 'spotlight') {
+        extra = `<span style="font-size:11.5px;color:#38BDF8;white-space:nowrap">🎯 Arrastra para iluminar solo esa zona</span>`;
       } else if (this.tool === 'blur') {
         extra = `<span style="font-size:11.5px;color:#94A3B8;white-space:nowrap">🌫️ Arrastra sobre zona privada</span>`;
       }
+
+      const resTag = `<span style="font-family:var(--mono);font-size:10.5px;color:#64748B;white-space:nowrap">${this.natW}×${this.natH}</span>`;
 
       bar.innerHTML = `
         ${colorDots}
@@ -4648,6 +4829,8 @@
         <button class="ed-btn" style="height:28px" onclick="window.__edZoom(-0.25)">−</button>
         <button class="ed-btn" style="height:28px" onclick="window.__edZoom(0)">${Math.round(this.zoom*100)}%</button>
         <button class="ed-btn" style="height:28px" onclick="window.__edZoom(0.25)">+</button>
+        <span class="ed-sep"></span>
+        ${resTag}
       `;
     },
 
@@ -4827,8 +5010,10 @@
         this.drawing = { id: uid(), type: this.tool, x: pt.x, y: pt.y, w: 0, h: 0, color: this.color, width: this.size, fill: this.fillShape };
       } else if (this.tool === 'blur') {
         this.drawing = { id: uid(), type: 'blur', x: pt.x, y: pt.y, w: 0, h: 0 };
+      } else if (this.tool === 'spotlight') {
+        this.drawing = { id: uid(), type: 'spotlight', x: pt.x, y: pt.y, w: 0, h: 0, color: this.color, width: this.size };
       } else if (this.tool === 'magnifier') {
-        this.drawing = { id: uid(), type: 'magnifier', cx: pt.x, cy: pt.y, r: Math.max(48, Math.min(this.natW, this.natH) * 0.11), zoom: 2.2, color: this.color, width: this.size, dragged: false };
+        this.drawing = { id: uid(), type: 'magnifier', cx: pt.x, cy: pt.y, r: Math.max(48, Math.min(this.natW, this.natH) * 0.11), zoom: this.magZoom || 2.2, color: this.color, width: this.size, dragged: false };
       } else if (this.tool === 'brush' || this.tool === 'highlight') {
         this.drawing = { id: uid(), type: this.tool, points: [{ x: pt.x, y: pt.y }], color: this.color, width: this.size };
       }
@@ -4912,7 +5097,7 @@
         const d = this.drawing;
         if (d.type === 'arrow' || d.type === 'line') {
           d.x2 = pt.x; d.y2 = pt.y;
-        } else if (d.type === 'rect' || d.type === 'circle' || d.type === 'blur') {
+        } else if (d.type === 'rect' || d.type === 'circle' || d.type === 'blur' || d.type === 'spotlight') {
           d.w = pt.x - d.x; d.h = pt.y - d.y;
         } else if (d.type === 'magnifier') {
           const dist = Math.hypot(pt.x - d.cx, pt.y - d.cy);
@@ -4942,7 +5127,7 @@
         this.drawing = null;
         let valid = true;
         if ((d.type === 'arrow' || d.type === 'line') && Math.hypot(d.x2 - d.x1, d.y2 - d.y1) < 8) valid = false;
-        if ((d.type === 'rect' || d.type === 'circle' || d.type === 'blur') && (Math.abs(d.w) < 8 || Math.abs(d.h) < 8)) valid = false;
+        if ((d.type === 'rect' || d.type === 'circle' || d.type === 'blur' || d.type === 'spotlight') && (Math.abs(d.w) < 8 || Math.abs(d.h) < 8)) valid = false;
         if ((d.type === 'brush' || d.type === 'highlight') && d.points.length < 2) valid = false;
         if (valid) {
           this.annotations.push(d);
@@ -4957,6 +5142,8 @@
       c.width = this.natW;
       c.height = this.natH;
       const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(this.baseImg, 0, 0, this.natW, this.natH);
       this.annotations.forEach(a => drawSingleAnnotation(ctx, a, this.baseImg, this.natW, this.natH, false));
       return c.toDataURL('image/png');
@@ -5102,7 +5289,8 @@
 
   /* ==================== SETTINGS & DATA MANAGER ==================== */
   function openSettings() {
-    $('setImgQuality').value = String(state.settings.imgMaxEdge || 1600);
+    $('setImgQuality').value = String(state.settings.imgMaxEdge || 2400);
+    refreshInstallUI();
     document.querySelectorAll('#accentPicker .pill-opt').forEach(b => {
       b.classList.toggle('active', b.dataset.acc === state.settings.accent);
     });
@@ -5775,6 +5963,10 @@
     $('edRedo').addEventListener('click', () => Editor.redo());
     $('edCancel').addEventListener('click', () => Editor.close());
     $('edSave').addEventListener('click', () => Editor.saveAndClose());
+    $('edCopyImg').addEventListener('click', async () => {
+      const url = await Editor.exportFlattened();
+      await copyImageDataUrl(url);
+    });
     $('edDownload').addEventListener('click', async () => {
       const url = await Editor.exportFlattened();
       downloadFile(dataUrlToBlob(url), `captura-anotada-${Date.now()}.png`, 'image/png');
@@ -5814,6 +6006,11 @@
       const { itemId, imgIdx } = Lightbox;
       Lightbox.close();
       window.__qaEditItemImage(itemId, imgIdx);
+    });
+    $('lbCopyImg').addEventListener('click', async () => {
+      const it = state.items.find(x => x.id === Lightbox.itemId);
+      const im = it?.images?.[Lightbox.imgIdx];
+      if (im) await copyImageDataUrl(im.src);
     });
     $('lbDownload').addEventListener('click', () => {
       const it = state.items.find(x => x.id === Lightbox.itemId);
@@ -5886,7 +6083,7 @@
     });
 
     // Backdrop dismiss on modals
-    ['composerModal','detailModal','compareModal','blankCanvasModal','sessionModal','statusModal','settingsModal'].forEach(mid => {
+    ['composerModal','detailModal','compareModal','blankCanvasModal','sessionModal','statusModal','settingsModal','installModal'].forEach(mid => {
       $(mid).addEventListener('click', (e) => {
         if (e.target === $(mid)) {
           if (mid === 'composerModal') closeComposer();
@@ -5895,21 +6092,86 @@
       });
     });
 
+    // Global Drag & Drop screenshots (PC productivity)
+    let dragDepth = 0;
+    window.addEventListener('dragenter', (e) => {
+      if (e.dataTransfer?.types?.includes('Files')) {
+        dragDepth++;
+        $('dropOverlay').classList.remove('hidden');
+      }
+    });
+    window.addEventListener('dragover', (e) => {
+      if (e.dataTransfer?.types?.includes('Files')) e.preventDefault();
+    });
+    window.addEventListener('dragleave', () => {
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) $('dropOverlay').classList.add('hidden');
+    });
+    window.addEventListener('drop', async (e) => {
+      if (!e.dataTransfer?.files?.length) return;
+      e.preventDefault();
+      dragDepth = 0;
+      $('dropOverlay').classList.add('hidden');
+      const imgFile = [...e.dataTransfer.files].find(f => f.type.startsWith('image/'));
+      if (!imgFile) return;
+      try {
+        const obj = await fileToOptimizedImage(imgFile);
+        const composerOpen = !$('composerModal').classList.contains('hidden');
+        if (composerOpen) {
+          comp.images.push(obj);
+          syncComposerUI();
+          const idx = comp.images.length - 1;
+          Editor.launch(obj, (res) => { Object.assign(comp.images[idx], res); syncComposerUI(); });
+        } else {
+          Editor.launch(obj, (res) => openComposer({ type: 'bug', initialImage: { ...obj, ...res } }));
+        }
+      } catch {
+        showToast('No se pudo cargar la imagen arrastrada', 'err');
+      }
+    });
+
+    // PWA Install buttons
+    $('btnInstallApp').addEventListener('click', () => triggerAppInstall());
+    $('btnSetInstallApp').addEventListener('click', () => { $('settingsModal').classList.add('hidden'); triggerAppInstall(); });
+    $('btnInstallModalClose').addEventListener('click', () => $('installModal').classList.add('hidden'));
+
+    // Quick KPI & Editor helpers
+    window.__qaQuickChip = (chip) => { state.chipFilter = state.chipFilter === chip ? 'all' : chip; state.statusFilter = 'all'; $('filterStatus').value = 'all'; renderAll(); };
+    window.__qaQuickStatus = (st) => { state.statusFilter = state.statusFilter === st ? 'all' : st; $('filterStatus').value = state.statusFilter; renderAll(); };
+    window.__edMagZoom = (z) => { Editor.magZoom = z; Editor.renderContextBar(); };
+
     // Keyboard shortcuts (PC productivity)
     window.addEventListener('keydown', (e) => {
+      const inInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName || '');
       if (Editor.open) {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
           e.preventDefault();
           if (e.shiftKey) Editor.redo(); else Editor.undo();
+          return;
         }
-        if (e.key === 'Delete' || e.key === 'Backspace') {
-          if (Editor.selectedId && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'INPUT') {
-            window.__edDelSelected();
-          }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+          e.preventDefault();
+          Editor.saveAndClose();
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c' && !inInput) {
+          e.preventDefault();
+          Editor.exportFlattened().then(copyImageDataUrl);
+          return;
+        }
+        if ((e.key === 'Delete' || e.key === 'Backspace') && !inInput && Editor.selectedId) {
+          window.__edDelSelected();
+          return;
         }
         if (e.key === 'Escape') {
           if (!$('edTextPop').classList.contains('hidden')) $('edTextPop').classList.add('hidden');
           else Editor.close();
+          return;
+        }
+        if (!inInput && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          const map = { v:'select', c:'crop', a:'arrow', r:'rect', o:'circle', b:'brush', h:'highlight', p:'pin', t:'text', m:'magnifier', s:'spotlight', x:'blur', l:'line' };
+          const tool = map[e.key.toLowerCase()];
+          if (tool) Editor.setTool(tool);
         }
       } else if (e.key === 'Escape') {
         closeSpeedDial();
@@ -5918,14 +6180,98 @@
     });
   }
 
+  /* ==================== PWA INSTALL CONTROLLER (PC + MÓVIL) ==================== */
+  let deferredInstallPrompt = null;
+
+  function isStandaloneApp() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  }
+
+  function refreshInstallUI() {
+    const installed = isStandaloneApp();
+    $('btnInstallApp').classList.toggle('hidden', installed);
+    const badge = $('pwaStatusBadge');
+    const setBtn = $('btnSetInstallApp');
+    if (badge) badge.textContent = installed ? '✓ Instalada' : (deferredInstallPrompt ? 'Lista para instalar' : 'PWA Web');
+    if (setBtn) {
+      setBtn.textContent = installed ? '✅ App ya instalada en este dispositivo' : (deferredInstallPrompt ? '📲 Instalar App ahora (1 clic)' : '📲 Ver cómo instalar en este dispositivo');
+      setBtn.disabled = installed;
+    }
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    refreshInstallUI();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    refreshInstallUI();
+    showToast('¡QA Radar Pro instalada como App! 🎉', 'ok');
+  });
+
+  async function triggerAppInstall() {
+    if (deferredInstallPrompt) {
+      try {
+        await deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          refreshInstallUI();
+        }
+        return;
+      } catch {
+        // Fallback to visual guide if browser blocks programmatic prompt
+      }
+    }
+    const ua = navigator.userAgent || '';
+    const isIOS = /iPhone|iPad|iPod/i.test(ua);
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(ua);
+    const isHttpsOrLocal = location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+    $('installModalBody').innerHTML = `
+      ${!isHttpsOrLocal ? `<div class="demo-banner" style="margin:0;border-color:rgba(245,158,11,0.5);background:rgba(245,158,11,0.14)"><span>⚠️ Para instalar desde el móvil, ábrela usando el enlace seguro <b>HTTPS</b> de GitHub Pages (los navegadores bloquean instalar PWA desde IP HTTP).</span></div>` : ''}
+      ${isIOS ? `
+        <div class="panel-card" style="margin:0">
+          <div class="panel-title">🍎 Instalar en iPhone / iPad (Safari)</div>
+          <ol style="margin:0;padding-left:18px;font-size:13px;color:var(--text-2);display:flex;flex-direction:column;gap:7px">
+            <li>Toca el botón <b>Compartir (⎋)</b> en la barra inferior de Safari.</li>
+            <li>Baja y toca <b>«Añadir a pantalla de inicio»</b>.</li>
+            <li>Pulsa <b>Añadir</b> arriba a la derecha — quedará como app a pantalla completa.</li>
+          </ol>
+        </div>` : isMobile ? `
+        <div class="panel-card" style="margin:0">
+          <div class="panel-title">🤖 Instalar en Android (Chrome / Edge / Brave)</div>
+          <ol style="margin:0;padding-left:18px;font-size:13px;color:var(--text-2);display:flex;flex-direction:column;gap:7px">
+            <li>Asegúrate de abrir la versión <b>HTTPS</b> en Chrome o Edge.</li>
+            <li>Toca el menú <b>⋮</b> (arriba a la derecha).</li>
+            <li>Pulsa <b>«Instalar aplicación»</b> o <b>«Añadir a pantalla de inicio»</b>.</li>
+          </ol>
+        </div>` : `
+        <div class="panel-card" style="margin:0">
+          <div class="panel-title">💻 Instalar como App de Escritorio en PC (Windows / Mac)</div>
+          <ol style="margin:0;padding-left:18px;font-size:13px;color:var(--text-2);display:flex;flex-direction:column;gap:7px">
+            <li>En <b>Chrome</b> o <b>Edge</b>, mira el extremo derecho de la barra de direcciones: verás el icono de <b>Instalar app (⊕ / pantalla con flecha)</b>.</li>
+            <li>O abre el menú <b>⋮ / ⋯ → Guardar y compartir / Aplicaciones → Instalar QA Radar Pro</b>.</li>
+            <li>Se creará un acceso directo en tu Menú Inicio y Escritorio con ventana propia sin barras del navegador.</li>
+          </ol>
+        </div>`}
+      <button class="btn btn-secondary btn-block" onclick="window.__qaCopyInstallLink()">🔗 Copiar link HTTPS para abrir en otro dispositivo</button>
+    `;
+    window.__qaCopyInstallLink = () => copyText('https://fachu9804.github.io/qa-radar-pro/', 'Link HTTPS copiado para tu móvil/PC ✓');
+    $('installModal').classList.remove('hidden');
+  }
+
   /* ==================== BOOTSTRAP ==================== */
   async function boot() {
     bindEvents();
+    refreshInstallUI();
     try {
       await DB.init();
       const savedSettings = await DB.getMeta('settings');
       if (savedSettings) {
         state.settings = { ...deepClone(DEFAULT_SETTINGS), ...savedSettings };
+        if (state.settings.imgMaxEdge === 2200) state.settings.imgMaxEdge = 2400;
       }
       state.items = await DB.getAllItems();
       applyThemeAndAccent();
@@ -5937,6 +6283,11 @@
     renderAll();
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+    // Handle OS PWA Shortcut deep links (?action=capture|bug|idea)
+    const act = new URLSearchParams(location.search).get('action');
+    if (act === 'capture' || act === 'bug' || act === 'idea') {
+      setTimeout(() => window.__qaOpenNew(act), 250);
     }
   }
 
