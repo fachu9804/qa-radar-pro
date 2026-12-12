@@ -1782,6 +1782,20 @@
     @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     @keyframes slideUp { from { transform: translateY(28px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
     @keyframes slideDown { from { transform: translateY(-14px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .sync-spinning svg { animation: spin 0.9s linear infinite; }
+    .sync-dot {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+      border: 1.5px solid var(--surface-2);
+    }
+    .sync-dot.queued { background: var(--warn); }
+    .sync-dot.off { background: var(--text-3); }
 
     /* ===== MOBILE ERGONOMICS & SMALL SCREENS ===== */
     .qa-card {
@@ -1915,6 +1929,10 @@
       <div class="header-actions">
         <button id="btnInstallApp" class="install-pill-btn" title="Instalar QA Radar Pro como App en PC o Móvil">
           <span>📲</span><span class="inst-txt">Instalar</span>
+        </button>
+        <button id="btnSyncNow" class="icon-btn" title="Sincronizar con el Agente (gmktec + GitHub)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          <span id="syncHeaderDot" class="sync-dot off"></span>
         </button>
         <button id="btnSessionToggle" class="session-pill-btn" title="Sesión de pruebas QA">
           <span id="sessionBtnDot">⏱</span>
@@ -2310,6 +2328,7 @@
     <div id="detailBody" class="sheet-body"></div>
     <div class="sheet-foot" style="flex-wrap:wrap">
       <button id="btnDetEdit" class="btn btn-sm btn-primary" style="flex:1">✏️ Editar</button>
+      <button id="btnDetSendAgent" class="btn btn-sm btn-ok" title="Enviar al Agente">🚀 Enviar</button>
       <button id="btnDetCopyAI" class="btn btn-sm btn-secondary">🤖 IA</button>
       <button id="btnDetShare" class="btn btn-sm btn-secondary">📤 Compartir</button>
       <button id="btnDetDup" class="btn btn-sm btn-secondary" title="Duplicar">📋</button>
@@ -2474,6 +2493,52 @@
       <button id="btnSettingsClose" class="icon-btn" style="width:32px;height:32px">✕</button>
     </div>
     <div class="sheet-body">
+      <!-- Hybrid Agent Sync Card -->
+      <div class="panel-card" style="margin:0;border-color:rgba(16,185,129,0.4)">
+        <div class="panel-title" style="margin-bottom:8px">
+          <span>📡 Conexión con el Agente (Híbrido)</span>
+          <span id="syncConnBadge" class="badge-id">Sin configurar</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <label class="pill-opt" style="cursor:pointer;font-size:11.5px"><input type="checkbox" id="setSyncAuto" checked /> Auto-envío al guardar</label>
+            <label class="pill-opt" style="cursor:pointer;font-size:11.5px"><input type="checkbox" id="setSyncImgs" checked /> Capturas PNG HD</label>
+            <label class="pill-opt" style="cursor:pointer;font-size:11.5px"><input type="checkbox" id="setSyncTwoWay" checked /> Sincro de vuelta</label>
+          </div>
+          <div class="two-col">
+            <div class="field">
+              <span class="field-label">gmktec Tailscale URL</span>
+              <input id="setSyncGmkUrl" class="input" type="url" placeholder="http://100.124.143.90:8799" />
+            </div>
+            <div class="field">
+              <span class="field-label">gmktec Wi-Fi LAN URL</span>
+              <input id="setSyncGmkLan" class="input" type="url" placeholder="http://192.168.50.138:8799" />
+            </div>
+          </div>
+          <div class="field">
+            <span class="field-label">Token Bandeja gmktec</span>
+            <input id="setSyncGmkToken" class="input" type="password" placeholder="qarp_..." autocomplete="off" />
+          </div>
+          <div class="two-col">
+            <div class="field">
+              <span class="field-label">Repo Privado GitHub (4G/5G)</span>
+              <input id="setSyncGhRepo" class="input" type="text" placeholder="fachu9804/qa-radar-inbox" />
+            </div>
+            <div class="field">
+              <span class="field-label">Token GitHub (opcional 4G/5G)</span>
+              <input id="setSyncGhToken" class="input" type="password" placeholder="ghp_... / github_pat_..." autocomplete="off" />
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+            <button id="btnSyncSaveTest" class="btn btn-sm btn-primary">💾 Guardar y Probar</button>
+            <button id="btnSyncPasteQuick" class="btn btn-sm btn-secondary">📋 Pegar Config Rápida</button>
+            <button id="btnSyncPushAll" class="btn btn-sm btn-ok">🚀 Sincronizar Todo</button>
+            <button id="btnSyncTriageNow" class="btn btn-sm btn-secondary">🧠 Triaje Hermes ahora</button>
+          </div>
+          <div id="syncDiagText" style="font-size:11.5px;color:var(--text-2)"></div>
+        </div>
+      </div>
+
       <div class="panel-card" id="setInstallCard" style="margin:0;background:linear-gradient(135deg,var(--accent-soft),rgba(56,189,248,0.1));border-color:var(--accent)">
         <div class="panel-title" style="margin-bottom:6px"><span>📲 Instalar como App (PC y Móvil)</span><span id="pwaStatusBadge" class="badge-id">Web</span></div>
         <p style="margin:0 0 10px;font-size:12px;color:var(--text-2)">Instálala en el escritorio de Windows/Mac o en la pantalla de inicio de tu teléfono para abrirla en ventana propia, a pantalla completa y sin internet.</p>
@@ -2660,7 +2725,18 @@
     platforms: ['📱 Móvil Android', '📺 Google TV', '📺 Sony TV', '💻 Windows', '🌐 Web / PC', '🍎 iOS'],
     lastVersion: 'v1.7.2',
     nextNum: 1,
-    seeded: false
+    seeded: false,
+    sync: {
+      autoSync: true,
+      includeImages: true,
+      twoWay: true,
+      gmktecUrl: 'http://100.124.143.90:8799',
+      gmktecLanUrl: 'http://192.168.50.138:8799',
+      gmktecToken: '',
+      ghRepo: 'fachu9804/qa-radar-inbox',
+      ghToken: ''
+    },
+    lastAgentSummary: ''
   };
 
   /* ==================== UTILITIES ==================== */
@@ -3328,6 +3404,7 @@
     $('btnMultiSelect').classList.toggle('active', state.multiSelect);
     $('batchBar').classList.toggle('hidden', !state.multiSelect);
     $('batchCount').textContent = `${state.selectedIds.size} selec.`;
+    SyncEngine.updateHeaderDot();
   }
 
   function renderChipRail() {
@@ -3436,6 +3513,8 @@
           ${totalTasks ? `<span class="meta-pill">✅ ${doneTasks}/${totalTasks}</span>` : ''}
           ${it.audios?.length ? `<span class="meta-pill">🎙️ ${it.audios.length}</span>` : ''}
           ${it.comments?.length ? `<span class="meta-pill">💬 ${it.comments.length}</span>` : ''}
+          ${it.syncState === 'synced' ? `<span class="meta-pill quickwin">☁️ ${it.syncVia === 'github' ? 'GitHub' : 'gmktec'}</span>` : (it.syncState === 'queued' ? `<span class="meta-pill" style="color:var(--warn)">⏳ En cola</span>` : '')}
+          ${(it.comments || []).some(c => c.author) ? `<span class="meta-pill" style="color:var(--accent)">🧠 Triado</span>` : ''}
           ${(it.tags || []).slice(0, 3).map(tag => `<span style="color:var(--accent);font-weight:600">#${esc(tag)}</span>`).join('')}
         </div>
 
@@ -3444,6 +3523,7 @@
           <div class="card-quick-actions">
             <button class="mini-act-btn ${it.pinned ? 'pin-on' : ''}" data-act="pin" data-id="${it.id}" title="Fijar">⭐</button>
             <button class="mini-act-btn ok" data-act="toggleDone" data-id="${it.id}" title="Marcar resuelto">${it.status === 'done' ? '↩' : '✓'}</button>
+            <button class="mini-act-btn" data-act="sendAgent" data-id="${it.id}" title="Enviar al Agente ahora" style="color:var(--accent)">🚀</button>
             <button class="mini-act-btn" data-act="copyAI" data-id="${it.id}" title="Copiar para IA">🤖</button>
             <button class="mini-act-btn" data-act="edit" data-id="${it.id}" title="Editar">✏️</button>
           </div>
@@ -3593,6 +3673,19 @@
         <div class="kpi-card"><span class="kpi-val" style="color:var(--bug)">${crit}</span><span class="kpi-label">🔥 Críticos abiertos</span></div>
         <div class="kpi-card"><span class="kpi-val" style="color:var(--ok)">${pct}%</span><span class="kpi-label">✅ Resueltos (${done})</span></div>
         <div class="kpi-card"><span class="kpi-val" style="color:var(--idea)">${quickWins.length}</span><span class="kpi-label">🚀 Quick-Wins</span></div>
+      </div>
+
+      <div class="panel-card" style="border-color:rgba(16,185,129,0.35)">
+        <div class="panel-title">
+          <span>🧠 Agente Hermes (DeepSeek high) &amp; Sincro</span>
+          <div style="display:flex;gap:5px">
+            <button class="mini-act-btn" onclick="window.__qaSyncPull(true)">🔄 Sincro</button>
+            <button class="mini-act-btn" style="color:var(--accent)" onclick="window.__qaTriggerTriage()">🧠 Revisar</button>
+          </div>
+        </div>
+        ${state.settings.lastAgentSummary
+          ? `<pre style="margin:0;white-space:pre-wrap;font-family:var(--font);font-size:12px;color:var(--text-2);background:var(--surface-2);padding:10px;border-radius:10px;max-height:220px;overflow-y:auto">${esc(state.settings.lastAgentSummary)}</pre>`
+          : `<p style="margin:0;font-size:12px;color:var(--text-3)">${SyncEngine.isConfigured() ? 'Conectado. Pulsa «🔄 Sincro» para traer las últimas notas del agente o «🧠 Revisar» para analizar reportes nuevos.' : 'Configura tu token en ⚙️ Ajustes → Conexión con el Agente para activar el envío automático y el triaje de Hermes.'}</p>`}
       </div>
 
       <div class="panel-card">
@@ -3909,6 +4002,9 @@
     renderAll();
     if (state.detailId === item.id) renderDetail(item.id);
     showToast(comp.editId ? 'Registro actualizado ✓' : `Guardado #${String(item.num).padStart(3,'0')} ✓`, 'ok');
+    if (state.settings.sync?.autoSync && SyncEngine.isConfigured() && !item.isDemo) {
+      SyncEngine.sendItem(item, false);
+    }
   }
 
   /* ==================== VOICE DICTATION & AUDIO RECORDING ==================== */
@@ -5344,10 +5440,378 @@
     $('sessionModal').classList.remove('hidden');
   }
 
+  /* ==================== HYBRID SYNC ENGINE (GMKTEC + GITHUB PRIVADO + 2-WAY) ==================== */
+  const SyncEngine = {
+    busy: false,
+
+    cfg() {
+      if (!state.settings.sync) state.settings.sync = deepClone(DEFAULT_SETTINGS.sync);
+      return state.settings.sync;
+    },
+
+    isConfigured() {
+      const c = this.cfg();
+      return !!(c.gmktecToken || (c.ghRepo && c.ghToken));
+    },
+
+    updateHeaderDot() {
+      const dot = $('syncHeaderDot');
+      if (!dot) return;
+      const hasQueued = state.items.some(x => x.syncState === 'queued' && !x.isDemo);
+      dot.className = 'sync-dot ' + (!this.isConfigured() ? 'off' : (hasQueued ? 'queued' : ''));
+    },
+
+    setSpinning(on) {
+      this.busy = on;
+      $('btnSyncNow')?.classList.toggle('sync-spinning', on);
+    },
+
+    async smartFetch(url, opts = {}) {
+      const method = opts.method || 'GET';
+      const headers = opts.headers || {};
+      const body = opts.body ?? '';
+      const timeoutMs = opts.timeoutMs || 6500;
+
+      // Native Android HTTP transport (zero CORS / Mixed-Content issues with LAN/Tailscale!)
+      if (window.AndroidBridge?.httpRequest) {
+        try {
+          const raw = window.AndroidBridge.httpRequest(url, method, JSON.stringify(headers), body, timeoutMs);
+          const parsed = JSON.parse(raw);
+          return { ok: parsed.status >= 200 && parsed.status < 300, status: parsed.status, text: parsed.body || '', error: parsed.error || '' };
+        } catch (e) {
+          return { ok: false, status: 0, text: '', error: String(e) };
+        }
+      }
+
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { method, headers, body: method === 'GET' ? undefined : body, signal: ctrl.signal });
+        const text = await res.text();
+        clearTimeout(t);
+        return { ok: res.ok, status: res.status, text };
+      } catch (e) {
+        clearTimeout(t);
+        return { ok: false, status: 0, text: '', error: String(e) };
+      }
+    },
+
+    gmkEndpoints() {
+      const c = this.cfg();
+      return [c.gmktecUrl, c.gmktecLanUrl].map(u => (u || '').trim().replace(/\/+$/, '')).filter(Boolean);
+    },
+
+    async tryGmk(path, method = 'GET', payload = null, timeoutMs = 4500) {
+      const c = this.cfg();
+      if (!c.gmktecToken) return null;
+      const headers = { 'Authorization': 'Bearer ' + c.gmktecToken.trim() };
+      if (payload !== null) headers['Content-Type'] = 'application/json';
+      const body = payload !== null ? JSON.stringify(payload) : '';
+      for (const base of this.gmkEndpoints()) {
+        // Avoid mixed-content errors on HTTPS web browsers (APK uses AndroidBridge so always works)
+        if (!window.AndroidBridge?.httpRequest && location.protocol === 'https:' && base.startsWith('http://')) continue;
+        const r = await this.smartFetch(base + path, { method, headers, body, timeoutMs });
+        if (r.ok) {
+          try { return { base, data: JSON.parse(r.text) }; } catch { return { base, data: {} }; }
+        }
+      }
+      return null;
+    },
+
+    async ghPutFile(path, base64Content, message) {
+      const c = this.cfg();
+      if (!c.ghRepo || !c.ghToken) return false;
+      const url = `https://api.github.com/repos/${c.ghRepo.trim()}/contents/${path}`;
+      const headers = {
+        'Authorization': 'Bearer ' + c.ghToken.trim(),
+        'Accept': 'application/vnd.github+json',
+        'Content-Type': 'application/json'
+      };
+      // Check if file exists to grab SHA
+      let sha = undefined;
+      const chk = await this.smartFetch(url, { method: 'GET', headers, timeoutMs: 7000 });
+      if (chk.ok) {
+        try { sha = JSON.parse(chk.text).sha; } catch {}
+      }
+      const body = JSON.stringify({ message, content: base64Content, ...(sha ? { sha } : {}) });
+      const put = await this.smartFetch(url, { method: 'PUT', headers, body, timeoutMs: 15000 });
+      return put.ok;
+    },
+
+    utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin);
+    },
+
+    base64ToUtf8(b64) {
+      const bin = atob(b64.replace(/\s+/g, ''));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    },
+
+    async sendItemViaGitHub(item) {
+      const c = this.cfg();
+      if (!c.ghRepo || !c.ghToken) return false;
+      const clean = deepClone(item);
+      const imgs = c.includeImages ? (item.images || []) : [];
+      clean.imageFiles = [];
+      clean.imageCaptions = imgs.map(im => im.caption || '');
+      delete clean.images;
+      delete clean.audios;
+      clean.needsTriage = true;
+      clean.sentVia = 'github';
+
+      // Upload annotated PNGs first
+      for (let i = 0; i < imgs.length; i++) {
+        const src = imgs[i].src || '';
+        if (src.startsWith('data:image/')) {
+          const ext = src.slice(0, 30).toLowerCase().includes('png') ? 'png' : 'jpg';
+          const fname = `img_${i}.${ext}`;
+          const b64 = src.split(',')[1] || '';
+          const okImg = await this.ghPutFile(`items/${item.id}/${fname}`, b64, `img: ${item.id}/${fname}`);
+          if (okImg) clean.imageFiles.push(fname);
+        }
+      }
+      const okJson = await this.ghPutFile(
+        `items/${item.id}.json`,
+        this.utf8ToBase64(JSON.stringify(clean, null, 2)),
+        `report: #${String(item.num || 0).padStart(3, '0')} ${(item.title || '').slice(0, 48)}`
+      );
+      return okJson;
+    },
+
+    async sendItem(item, silent = false) {
+      if (!this.isConfigured()) {
+        if (!silent) {
+          showToast('Configura tu conexión en ⚙️ Ajustes → Conexión con el Agente', 'err');
+          openSettings();
+        }
+        return false;
+      }
+      const c = this.cfg();
+      this.setSpinning(true);
+      try {
+        const payloadItem = deepClone(item);
+        if (!c.includeImages) { payloadItem.images = []; payloadItem.audios = []; }
+        else {
+          // Strip duplicate originalSrc from network transfer to keep uploads fast & sharp
+          payloadItem.images = (payloadItem.images || []).map(im => ({ id: im.id, src: im.src, caption: im.caption || '', width: im.width, height: im.height }));
+        }
+
+        // 1. Primary: gmktec (Tailscale -> Wi-Fi LAN)
+        const gmkRes = await this.tryGmk('/api/report', 'POST', { item: payloadItem }, 12000);
+        if (gmkRes && gmkRes.data?.ok) {
+          item.syncState = 'synced';
+          item.syncVia = 'gmktec';
+          item.syncedAt = Date.now();
+          this.mergeAgentUpdatesOnItem(item, { status: gmkRes.data.agentStatus, agentComments: gmkRes.data.agentComments });
+          await DB.putItem(item);
+          renderAll();
+          if (state.detailId === item.id) renderDetail(item.id);
+          if (!silent) showToast(`🚀 Enviado al Agente (gmktec · ${gmkRes.data.savedImages || 0} PNG) ✓`, 'ok');
+          return true;
+        }
+
+        // 2. Fallback: GitHub Private Repo (works on 4G/5G anywhere!)
+        const ghOk = await this.sendItemViaGitHub(item);
+        if (ghOk) {
+          item.syncState = 'synced';
+          item.syncVia = 'github';
+          item.syncedAt = Date.now();
+          await DB.putItem(item);
+          renderAll();
+          if (state.detailId === item.id) renderDetail(item.id);
+          if (!silent) showToast('🐙 Enviado al Agente vía GitHub Privado (4G/5G) ✓', 'ok');
+          return true;
+        }
+
+        // 3. Offline queue
+        item.syncState = 'queued';
+        await DB.putItem(item);
+        renderAll();
+        if (!silent) showToast('Sin conexión al servidor — en cola para auto-envío ⏳', '');
+        return false;
+      } finally {
+        this.setSpinning(false);
+        this.updateHeaderDot();
+      }
+    },
+
+    mergeAgentUpdatesOnItem(item, info) {
+      if (!info) return false;
+      let changed = false;
+      const c = this.cfg();
+      if (c.twoWay && info.status && STATUSES[info.status] && info.status !== item.status) {
+        if ((info.updatedAt || 0) >= (item.updatedAt || 0) || info.status === 'testing' || info.status === 'done') {
+          item.status = info.status;
+          changed = true;
+        }
+      }
+      if (Array.isArray(info.agentComments) && info.agentComments.length) {
+        if (!item.comments) item.comments = [];
+        const existingIds = new Set(item.comments.map(x => x.id));
+        for (const ac of info.agentComments) {
+          if (ac.id && !existingIds.has(ac.id)) {
+            item.comments.push(ac);
+            existingIds.add(ac.id);
+            changed = true;
+          }
+        }
+      }
+      return changed;
+    },
+
+    async pullUpdates(verbose = false) {
+      if (!this.isConfigured()) {
+        if (verbose) { showToast('Configura tu conexión en ⚙️ Ajustes', 'err'); openSettings(); }
+        return;
+      }
+      if (this.busy) return;
+      this.setSpinning(true);
+      let pushed = 0, updated = 0;
+      try {
+        // Flush queued items first
+        const queued = state.items.filter(x => x.syncState === 'queued' && !x.isDemo);
+        for (const q of queued) {
+          this.busy = false;
+          const ok = await this.sendItem(q, true);
+          if (ok) pushed++;
+        }
+        this.setSpinning(true);
+
+        let statuses = null;
+        let summaryMd = '';
+        let via = '';
+
+        // 1. Pull from gmktec
+        const gmk = await this.tryGmk('/api/sync', 'GET', null, 8000);
+        if (gmk && gmk.data?.ok) {
+          statuses = gmk.data.statuses || {};
+          summaryMd = gmk.data.summaryMd || '';
+          via = 'gmktec';
+        } else {
+          // 2. Fallback: pull status-index.json + RESUMEN-AGENTE.md from GitHub Private
+          const c = this.cfg();
+          if (c.ghRepo && c.ghToken) {
+            const headers = { 'Authorization': 'Bearer ' + c.ghToken.trim(), 'Accept': 'application/vnd.github+json' };
+            const r = await this.smartFetch(`https://api.github.com/repos/${c.ghRepo.trim()}/contents/status-index.json`, { method: 'GET', headers, timeoutMs: 8000 });
+            if (r.ok) {
+              try {
+                const j = JSON.parse(r.text);
+                statuses = JSON.parse(this.base64ToUtf8(j.content || ''));
+                via = 'GitHub Privado';
+              } catch {}
+            }
+            const r2 = await this.smartFetch(`https://api.github.com/repos/${c.ghRepo.trim()}/contents/RESUMEN-AGENTE.md`, { method: 'GET', headers, timeoutMs: 6000 });
+            if (r2.ok) {
+              try { summaryMd = this.base64ToUtf8(JSON.parse(r2.text).content || ''); } catch {}
+            }
+          }
+        }
+
+        if (statuses) {
+          for (const it of state.items) {
+            if (statuses[it.id] && this.mergeAgentUpdatesOnItem(it, statuses[it.id])) {
+              await DB.putItem(it);
+              updated++;
+            }
+          }
+          if (summaryMd && summaryMd !== state.settings.lastAgentSummary) {
+            state.settings.lastAgentSummary = summaryMd;
+            await DB.setMeta('settings', state.settings);
+          }
+          renderAll();
+          if (state.detailId) renderDetail(state.detailId);
+          if (verbose || updated > 0 || pushed > 0) {
+            const parts = [];
+            if (pushed) parts.push(`${pushed} enviados`);
+            if (updated) parts.push(`${updated} actualizados`);
+            showToast(`🔄 Sincro OK (${via})${parts.length ? ': ' + parts.join(' · ') : ''}`, 'ok');
+          }
+        } else if (verbose) {
+          showToast('No se pudo conectar con gmktec ni GitHub Privado', 'err');
+        }
+      } finally {
+        this.setSpinning(false);
+        this.updateHeaderDot();
+      }
+    },
+
+    async pushAllUnsynced() {
+      if (!this.isConfigured()) return showToast('Guarda primero tu configuración', 'err');
+      const targets = state.items.filter(x => !x.isDemo);
+      if (!targets.length) return showToast('No hay registros reales aún (solo demos)', '');
+      let okN = 0;
+      for (const it of targets) {
+        if (await this.sendItem(it, true)) okN++;
+      }
+      await this.pullUpdates(false);
+      showToast(`🚀 Sincronizados ${okN}/${targets.length} registros ✓`, okN ? 'ok' : 'err');
+    },
+
+    async triggerTriageNow() {
+      const res = await this.tryGmk('/api/triage-now', 'POST', {}, 6000);
+      if (res && res.data?.ok) {
+        showToast('🧠 Triaje Hermes (DeepSeek high) lanzado en gmktec ✓', 'ok');
+      } else {
+        showToast('Requiere conexión con gmktec (Wi-Fi o Tailscale)', 'err');
+      }
+    },
+
+    async testConnection() {
+      const diag = [];
+      const c = this.cfg();
+      const gmk = await this.tryGmk('/api/sync', 'GET', null, 5000);
+      if (gmk) diag.push(`✅ gmktec conectado (${gmk.base})`);
+      else if (c.gmktecToken) diag.push('⚠️ gmktec no accesible ahora (requiere Wi-Fi/Tailscale)');
+
+      if (c.ghRepo && c.ghToken) {
+        const r = await this.smartFetch(`https://api.github.com/repos/${c.ghRepo.trim()}`, {
+          method: 'GET',
+          headers: { 'Authorization': 'Bearer ' + c.ghToken.trim(), 'Accept': 'application/vnd.github+json' },
+          timeoutMs: 7000
+        });
+        if (r.ok) diag.push(`✅ GitHub Privado OK (${c.ghRepo})`);
+        else diag.push(`❌ GitHub error HTTP ${r.status}`);
+      } else {
+        diag.push('ℹ️ Respaldo 4G/5G GitHub sin token (opcional)');
+      }
+      return diag.join(' · ');
+    },
+
+    async applyQuickConfigObject(obj) {
+      const c = this.cfg();
+      if (obj.gmktecUrl) c.gmktecUrl = obj.gmktecUrl;
+      if (obj.gmktecLanUrl) c.gmktecLanUrl = obj.gmktecLanUrl;
+      if (obj.gmktecToken) c.gmktecToken = obj.gmktecToken;
+      if (obj.ghRepo) c.ghRepo = obj.ghRepo;
+      if (obj.ghToken) c.ghToken = obj.ghToken;
+      if (typeof obj.autoSync === 'boolean') c.autoSync = obj.autoSync;
+      if (typeof obj.includeImages === 'boolean') c.includeImages = obj.includeImages;
+      if (typeof obj.twoWay === 'boolean') c.twoWay = obj.twoWay;
+      await DB.setMeta('settings', state.settings);
+      this.updateHeaderDot();
+    }
+  };
+
   /* ==================== SETTINGS & DATA MANAGER ==================== */
   function openSettings() {
     $('setImgQuality').value = String(state.settings.imgMaxEdge || 2400);
     refreshInstallUI();
+    const sc = SyncEngine.cfg();
+    $('setSyncAuto').checked = sc.autoSync !== false;
+    $('setSyncImgs').checked = sc.includeImages !== false;
+    $('setSyncTwoWay').checked = sc.twoWay !== false;
+    $('setSyncGmkUrl').value = sc.gmktecUrl || '';
+    $('setSyncGmkLan').value = sc.gmktecLanUrl || '';
+    $('setSyncGmkToken').value = sc.gmktecToken || '';
+    $('setSyncGhRepo').value = sc.ghRepo || 'fachu9804/qa-radar-inbox';
+    $('setSyncGhToken').value = sc.ghToken || '';
+    $('syncConnBadge').textContent = SyncEngine.isConfigured() ? '● Configurado' : 'Sin configurar';
+    $('syncConnBadge').style.color = SyncEngine.isConfigured() ? 'var(--ok)' : '';
     document.querySelectorAll('#accentPicker .pill-opt').forEach(b => {
       b.classList.toggle('active', b.dataset.acc === state.settings.accent);
     });
@@ -5470,6 +5934,9 @@
       renderAll();
       if (state.detailId === itemId) renderDetail(itemId);
       showToast('Anotaciones guardadas en la captura ✓', 'ok');
+      if (state.settings.sync?.autoSync && SyncEngine.isConfigured() && !it.isDemo) {
+        SyncEngine.sendItem(it, true);
+      }
     });
   };
 
@@ -5776,6 +6243,8 @@
           renderAll();
         } else if (act === 'toggleDone') {
           await window.__qaMoveStatus(id, it.status === 'done' ? 'progress' : 'done');
+        } else if (act === 'sendAgent') {
+          SyncEngine.sendItem(it, false);
         } else if (act === 'copyAI') {
           runExport('ai', [it]);
         } else if (act === 'edit') {
@@ -5967,6 +6436,10 @@
       const id = state.detailId;
       $('detailModal').classList.add('hidden');
       openComposer({ editId: id });
+    });
+    $('btnDetSendAgent').addEventListener('click', () => {
+      const it = state.items.find(x => x.id === state.detailId);
+      if (it) SyncEngine.sendItem(it, false);
     });
     $('btnDetCopyAI').addEventListener('click', () => {
       const it = state.items.find(x => x.id === state.detailId);
@@ -6200,6 +6673,59 @@
       }
     });
 
+    // Hybrid Sync UI events
+    $('btnSyncNow').addEventListener('click', () => SyncEngine.pullUpdates(true));
+    window.__qaSyncPull = (v) => SyncEngine.pullUpdates(v);
+    window.__qaTriggerTriage = () => SyncEngine.triggerTriageNow();
+
+    $('btnSyncSaveTest').addEventListener('click', async () => {
+      const sc = SyncEngine.cfg();
+      sc.autoSync = $('setSyncAuto').checked;
+      sc.includeImages = $('setSyncImgs').checked;
+      sc.twoWay = $('setSyncTwoWay').checked;
+      sc.gmktecUrl = $('setSyncGmkUrl').value.trim();
+      sc.gmktecLanUrl = $('setSyncGmkLan').value.trim();
+      sc.gmktecToken = $('setSyncGmkToken').value.trim();
+      sc.ghRepo = $('setSyncGhRepo').value.trim() || 'fachu9804/qa-radar-inbox';
+      sc.ghToken = $('setSyncGhToken').value.trim();
+      await DB.setMeta('settings', state.settings);
+      SyncEngine.updateHeaderDot();
+      $('syncDiagText').textContent = '⏳ Probando conexión...';
+      const msg = await SyncEngine.testConnection();
+      $('syncDiagText').textContent = msg;
+      $('syncConnBadge').textContent = SyncEngine.isConfigured() ? '● Configurado' : 'Sin configurar';
+      showToast('Configuración de sincronización guardada ✓', 'ok');
+    });
+
+    $('btnSyncPasteQuick').addEventListener('click', async () => {
+      let raw = '';
+      try { if (navigator.clipboard?.readText) raw = await navigator.clipboard.readText(); } catch {}
+      if (!raw || !raw.trim().startsWith('{')) {
+        raw = prompt('Pega aquí el bloque JSON de configuración rápida:') || '';
+      }
+      if (!raw.trim()) return;
+      try {
+        const obj = JSON.parse(raw.trim());
+        await SyncEngine.applyQuickConfigObject(obj);
+        openSettings();
+        $('syncDiagText').textContent = '⏳ Probando conexión...';
+        $('syncDiagText').textContent = await SyncEngine.testConnection();
+        showToast('Configuración rápida aplicada ✓', 'ok');
+      } catch {
+        showToast('El texto pegado no es un JSON válido', 'err');
+      }
+    });
+
+    $('btnSyncPushAll').addEventListener('click', () => SyncEngine.pushAllUnsynced());
+    $('btnSyncTriageNow').addEventListener('click', () => SyncEngine.triggerTriageNow());
+
+    window.addEventListener('online', () => {
+      if (SyncEngine.isConfigured()) SyncEngine.pullUpdates(false);
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && SyncEngine.isConfigured()) SyncEngine.pullUpdates(false);
+    });
+
     // PWA Install buttons
     $('btnInstallApp').addEventListener('click', () => triggerAppInstall());
     $('btnSetInstallApp').addEventListener('click', () => { $('settingsModal').classList.add('hidden'); triggerAppInstall(); });
@@ -6365,8 +6891,21 @@
       await DB.init();
       const savedSettings = await DB.getMeta('settings');
       if (savedSettings) {
-        state.settings = { ...deepClone(DEFAULT_SETTINGS), ...savedSettings };
+        state.settings = {
+          ...deepClone(DEFAULT_SETTINGS),
+          ...savedSettings,
+          sync: { ...deepClone(DEFAULT_SETTINGS.sync), ...(savedSettings.sync || {}) }
+        };
         if (state.settings.imgMaxEdge === 2200) state.settings.imgMaxEdge = 2400;
+      }
+      // Optional 1-tap pairing via #pair=<base64json>
+      if (location.hash && location.hash.startsWith('#pair=')) {
+        try {
+          const obj = JSON.parse(SyncEngine.base64ToUtf8(decodeURIComponent(location.hash.slice(6))));
+          await SyncEngine.applyQuickConfigObject(obj);
+          history.replaceState(null, '', location.pathname + location.search);
+          showToast('📡 Conexión con el Agente configurada ✓', 'ok');
+        } catch {}
       }
       state.items = await DB.getAllItems();
       applyThemeAndAccent();
@@ -6375,7 +6914,11 @@
       console.error('Boot storage notice:', e);
       applyThemeAndAccent();
     }
+    SyncEngine.updateHeaderDot();
     renderAll();
+    if (SyncEngine.isConfigured()) {
+      setTimeout(() => SyncEngine.pullUpdates(false), 900);
+    }
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     }

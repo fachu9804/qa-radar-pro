@@ -32,12 +32,19 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
@@ -359,6 +366,60 @@ public class MainActivity extends Activity {
     }
 
     private class AndroidBridge {
+        @JavascriptInterface
+        public String httpRequest(String urlStr, String method, String headersJson, String bodyStr, int timeoutMs) {
+            JSONObject res = new JSONObject();
+            HttpURLConnection conn = null;
+            try {
+                URL url = new URL(urlStr);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod(method != null && !method.isEmpty() ? method : "GET");
+                int to = timeoutMs > 500 ? timeoutMs : 6000;
+                conn.setConnectTimeout(to);
+                conn.setReadTimeout(to);
+                conn.setUseCaches(false);
+                if (headersJson != null && !headersJson.isEmpty()) {
+                    JSONObject hj = new JSONObject(headersJson);
+                    Iterator<String> keys = hj.keys();
+                    while (keys.hasNext()) {
+                        String k = keys.next();
+                        conn.setRequestProperty(k, hj.optString(k, ""));
+                    }
+                }
+                if (bodyStr != null && !bodyStr.isEmpty() && !"GET".equalsIgnoreCase(conn.getRequestMethod())) {
+                    conn.setDoOutput(true);
+                    byte[] out = bodyStr.getBytes(StandardCharsets.UTF_8);
+                    conn.setFixedLengthStreamingMode(out.length);
+                    try (OutputStream os = conn.getOutputStream()) {
+                        os.write(out);
+                    }
+                }
+                int code = conn.getResponseCode();
+                InputStream is = code >= 400 ? conn.getErrorStream() : conn.getInputStream();
+                String respBody = "";
+                if (is != null) {
+                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = is.read(buf)) != -1) baos.write(buf, 0, n);
+                    is.close();
+                    respBody = baos.toString("UTF-8");
+                }
+                res.put("status", code);
+                res.put("body", respBody);
+                res.put("error", "");
+            } catch (Exception e) {
+                try {
+                    res.put("status", 0);
+                    res.put("body", "");
+                    res.put("error", e.getClass().getSimpleName() + ": " + e.getMessage());
+                } catch (Exception ignored) {}
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+            return res.toString();
+        }
+
         @JavascriptInterface
         public void setTheme(String theme) {
             runOnUiThread(() -> applySystemBars(theme));

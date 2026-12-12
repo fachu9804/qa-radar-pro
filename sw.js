@@ -1,4 +1,4 @@
-const CACHE = 'qa-radar-pro-v2';
+const CACHE = 'qa-radar-pro-v3';
 const ASSETS = [
   './',
   './index.html',
