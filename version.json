@@ -1,0 +1,6 @@
+{
+  "version": "2.2.0",
+  "versionCode": 4,
+  "apkUrl": "https://github.com/fachu9804/qa-radar-pro/releases/latest/download/QARadarPro.apk",
+  "notes": "Fix arranque Android verificado en emulador API 34 + Auto-actualizaciones PC y APK"
+}

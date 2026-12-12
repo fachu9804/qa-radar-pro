@@ -16,10 +16,12 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.util.Base64;
+import android.util.Log;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.webkit.ConsoleMessage;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
@@ -49,8 +51,9 @@ import java.util.List;
 import java.util.Map;
 
 public class MainActivity extends Activity {
-    private static final String APP_HOST = "app.qaradar.local";
-    private static final String APP_URL = "https://" + APP_HOST + "/index.html";
+    private static final String TAG = "QARadarPro";
+    private static final String APP_HOST = "appassets.androidplatform.net";
+    private static final String APP_BASE_URL = "https://" + APP_HOST + "/";
     private static final int REQ_FILE_PICK = 1001;
     private static final int REQ_CAMERA_CAPTURE = 1002;
     private static final int REQ_PERM_AUDIO = 2001;
@@ -68,16 +71,6 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        Window win = getWindow();
-        if (Build.VERSION.SDK_INT >= 30) {
-            win.setDecorFitsSystemWindows(false);
-        } else {
-            win.getDecorView().setSystemUiVisibility(
-                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-            );
-        }
-        applySystemBars("dark");
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.parseColor("#090B10"));
@@ -113,12 +106,20 @@ public class MainActivity extends Activity {
                         String mime = guessMime(assetPath);
                         Map<String, String> headers = new HashMap<>();
                         headers.put("Cache-Control", "no-store");
+                        headers.put("Access-Control-Allow-Origin", "*");
+                        Log.i(TAG, "Served asset: " + assetPath + " (" + mime + ")");
                         return new WebResourceResponse(mime, "UTF-8", 200, "OK", headers, is);
                     } catch (Exception e) {
-                        return null;
+                        Log.e(TAG, "Asset missing: " + assetPath, e);
+                        return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", null, null);
                     }
                 }
                 return super.shouldInterceptRequest(view, request);
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
+                Log.e(TAG, "WebError " + request.getUrl() + ": " + error.getErrorCode() + " " + error.getDescription());
             }
 
             @Override
@@ -134,11 +135,17 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
+                Log.i(TAG, "Page finished: " + url);
                 pushInsetsToWeb();
             }
         });
 
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onConsoleMessage(ConsoleMessage cm) {
+                Log.i(TAG, "JS[" + cm.messageLevel() + "] " + cm.message() + " @" + cm.lineNumber());
+                return true;
+            }
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
                 if (fileCallback != null) {
@@ -207,36 +214,39 @@ public class MainActivity extends Activity {
         ));
 
         root.setOnApplyWindowInsetsListener((v, insets) -> {
-            float density = getResources().getDisplayMetrics().density;
-            int topPx = 0;
-            int bottomNavPx = 0;
-            int imePx = 0;
             if (Build.VERSION.SDK_INT >= 30) {
                 Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
                 Insets ime = insets.getInsets(WindowInsets.Type.ime());
-                topPx = bars.top;
-                bottomNavPx = bars.bottom;
-                imePx = ime.bottom;
+                v.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
             } else {
-                topPx = insets.getSystemWindowInsetTop();
-                bottomNavPx = insets.getSystemWindowInsetBottom();
+                v.setPadding(
+                        insets.getSystemWindowInsetLeft(),
+                        insets.getSystemWindowInsetTop(),
+                        insets.getSystemWindowInsetRight(),
+                        insets.getSystemWindowInsetBottom()
+                );
             }
-            insetTopPx = Math.round(topPx / density);
-            insetBottomPx = imePx > bottomNavPx ? 0 : Math.round(bottomNavPx / density);
-            // Adjust bottom padding smoothly for IME keyboard so inputs stay above keyboard
-            v.setPadding(0, 0, 0, imePx > bottomNavPx ? imePx : 0);
-            pushInsetsToWeb();
-            return insets;
+            return WindowInsets.CONSUMED;
         });
 
         setContentView(root);
-        webView.loadUrl(APP_URL);
+        try {
+            Window win = getWindow();
+            if (Build.VERSION.SDK_INT >= 30) {
+                win.setDecorFitsSystemWindows(false);
+            }
+        } catch (Throwable ignored) {}
+        root.post(() -> {
+            applySystemBars("dark");
+            root.requestApplyInsets();
+        });
+        webView.loadUrl(APP_BASE_URL + "index.html");
     }
 
     private void pushInsetsToWeb() {
         if (webView == null) return;
-        String js = "document.documentElement.style.setProperty('--android-inset-top','" + insetTopPx + "px');"
-                + "document.documentElement.style.setProperty('--android-inset-bottom','" + insetBottomPx + "px');";
+        String js = "if(document.documentElement){document.documentElement.style.setProperty('--android-inset-top','" + insetTopPx + "px');"
+                + "document.documentElement.style.setProperty('--android-inset-bottom','" + insetBottomPx + "px');}";
         webView.post(() -> webView.evaluateJavascript(js, null));
     }
 
@@ -333,25 +343,33 @@ public class MainActivity extends Activity {
     }
 
     private void applySystemBars(String theme) {
-        boolean isLight = "light".equals(theme);
-        Window win = getWindow();
-        int bg = isLight ? Color.parseColor("#F3F5FA") : Color.parseColor("#090B10");
-        win.setStatusBarColor(Color.TRANSPARENT);
-        win.setNavigationBarColor(bg);
-        if (Build.VERSION.SDK_INT >= 30) {
-            WindowInsetsController ctrl = win.getInsetsController();
-            if (ctrl != null) {
-                int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                ctrl.setSystemBarsAppearance(isLight ? mask : 0, mask);
+        try {
+            boolean isLight = "light".equals(theme);
+            Window win = getWindow();
+            if (win == null) return;
+            View decor = win.peekDecorView();
+            if (decor == null) return;
+            int bg = isLight ? Color.parseColor("#F3F5FA") : Color.parseColor("#090B10");
+            win.setStatusBarColor(bg);
+            win.setNavigationBarColor(bg);
+            if (webView != null && webView.getParent() instanceof View) {
+                ((View) webView.getParent()).setBackgroundColor(bg);
             }
-        } else {
-            int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
-            if (isLight) {
-                flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsetsController ctrl = decor.getWindowInsetsController();
+                if (ctrl != null) {
+                    int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                            | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    ctrl.setSystemBarsAppearance(isLight ? mask : 0, mask);
+                }
+            } else {
+                int flags = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
+                if (isLight) {
+                    flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                }
+                decor.setSystemUiVisibility(flags);
             }
-            win.getDecorView().setSystemUiVisibility(flags);
-        }
+        } catch (Throwable ignored) {}
     }
 
     private static String guessMime(String path) {
@@ -418,6 +436,15 @@ public class MainActivity extends Activity {
                 if (conn != null) conn.disconnect();
             }
             return res.toString();
+        }
+
+        @JavascriptInterface
+        public void openExternalUrl(String url) {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                } catch (Exception ignored) {}
+            });
         }
 
         @JavascriptInterface

@@ -1966,6 +1966,12 @@
     </div>
   </div>
 
+  <!-- UPDATE AVAILABLE BANNER -->
+  <div id="updateBanner" class="demo-banner hidden" style="background:rgba(16,185,129,0.16);border-color:rgba(16,185,129,0.45)">
+    <span id="updateBannerText">🚀 Nueva versión disponible</span>
+    <button id="btnApplyUpdate" class="btn btn-sm btn-ok" style="height:28px;font-size:11.5px">Actualizar</button>
+  </div>
+
   <!-- DEMO BANNER -->
   <div id="demoBanner" class="demo-banner hidden">
     <span>✨ Ejemplos listos para probar recorte, lupa y marcado.</span>
@@ -2507,8 +2513,8 @@
           </div>
           <div class="two-col">
             <div class="field">
-              <span class="field-label">gmktec Tailscale URL</span>
-              <input id="setSyncGmkUrl" class="input" type="url" placeholder="http://100.124.143.90:8799" />
+              <span class="field-label">gmktec HTTPS (Tailscale)</span>
+              <input id="setSyncGmkUrl" class="input" type="url" placeholder="https://gmktec.tailfc085f.ts.net:8799" />
             </div>
             <div class="field">
               <span class="field-label">gmktec Wi-Fi LAN URL</span>
@@ -2593,6 +2599,11 @@
           <button id="btnAddPlatform" class="btn btn-secondary">Añadir</button>
         </div>
         <div id="platformsManageList" class="pill-group"></div>
+      </div>
+
+      <div class="panel-card" style="margin:0">
+        <div class="panel-title"><span>🔄 Versión y Actualizaciones</span><span id="appVersionBadge" class="badge-id">v2.2.0</span></div>
+        <button id="btnCheckUpdates" class="btn btn-sm btn-secondary btn-block">🔍 Buscar actualizaciones ahora</button>
       </div>
 
       <div class="panel-card" style="margin:0">
@@ -2716,6 +2727,10 @@
     }
   };
 
+  const APP_VERSION = '2.2.0';
+  const APP_VERSION_CODE = 4;
+  const UPDATE_META_URL = 'https://fachu9804.github.io/qa-radar-pro/version.json';
+
   const DEFAULT_SETTINGS = {
     theme: 'dark',
     accent: 'indigo',
@@ -2730,7 +2745,7 @@
       autoSync: true,
       includeImages: true,
       twoWay: true,
-      gmktecUrl: 'http://100.124.143.90:8799',
+      gmktecUrl: 'https://gmktec.tailfc085f.ts.net:8799',
       gmktecLanUrl: 'http://192.168.50.138:8799',
       gmktecToken: '',
       ghRepo: 'fachu9804/qa-radar-inbox',
@@ -6718,6 +6733,8 @@
 
     $('btnSyncPushAll').addEventListener('click', () => SyncEngine.pushAllUnsynced());
     $('btnSyncTriageNow').addEventListener('click', () => SyncEngine.triggerTriageNow());
+    $('btnCheckUpdates').addEventListener('click', () => checkForUpdates(true));
+    $('btnApplyUpdate').addEventListener('click', () => applyPendingUpdate());
 
     window.addEventListener('online', () => {
       if (SyncEngine.isConfigured()) SyncEngine.pullUpdates(false);
@@ -6883,10 +6900,57 @@
     $('installModal').classList.remove('hidden');
   }
 
+  /* ==================== AUTO-UPDATER (PC PWA + ANDROID APK) ==================== */
+  let pendingUpdateInfo = null;
+
+  async function checkForUpdates(verbose = false) {
+    try {
+      const r = await SyncEngine.smartFetch(UPDATE_META_URL + '?t=' + Date.now(), { method: 'GET', timeoutMs: 6000 });
+      if (!r.ok) {
+        if (verbose) showToast('No se pudo comprobar actualizaciones ahora', 'err');
+        return;
+      }
+      const meta = JSON.parse(r.text);
+      const isNewer = (Number(meta.versionCode || 0) > APP_VERSION_CODE) || (meta.version && meta.version !== APP_VERSION);
+      if (isNewer) {
+        pendingUpdateInfo = meta;
+        $('updateBannerText').textContent = `🚀 Nueva versión v${meta.version} disponible${meta.notes ? ' · ' + meta.notes : ''}`;
+        $('btnApplyUpdate').textContent = window.AndroidBridge ? '⬇️ Descargar APK' : '🔄 Actualizar ahora';
+        $('updateBanner').classList.remove('hidden');
+        if (verbose) showToast(`Nueva versión v${meta.version} lista 🚀`, 'ok');
+      } else if (verbose) {
+        showToast(`Ya tienes la última versión (v${APP_VERSION}) ✓`, 'ok');
+      }
+    } catch {
+      if (verbose) showToast('Sin conexión para comprobar actualizaciones', 'err');
+    }
+  }
+
+  async function applyPendingUpdate() {
+    if (window.AndroidBridge?.openExternalUrl) {
+      const url = pendingUpdateInfo?.apkUrl || 'https://github.com/fachu9804/qa-radar-pro/releases/latest/download/QARadarPro.apk';
+      window.AndroidBridge.openExternalUrl(url);
+      showToast('Descargando nueva APK — pulsa Instalar al terminar', 'ok');
+      return;
+    }
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map(k => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map(reg => reg.update().catch(() => {})));
+      }
+    } catch {}
+    location.reload();
+  }
+
   /* ==================== BOOTSTRAP ==================== */
   async function boot() {
     bindEvents();
     refreshInstallUI();
+    if ($('appVersionBadge')) $('appVersionBadge').textContent = 'v' + APP_VERSION;
     try {
       await DB.init();
       const savedSettings = await DB.getMeta('settings');
@@ -6897,6 +6961,9 @@
           sync: { ...deepClone(DEFAULT_SETTINGS.sync), ...(savedSettings.sync || {}) }
         };
         if (state.settings.imgMaxEdge === 2200) state.settings.imgMaxEdge = 2400;
+        if (state.settings.sync.gmktecUrl === 'http://100.124.143.90:8799') {
+          state.settings.sync.gmktecUrl = 'https://gmktec.tailfc085f.ts.net:8799';
+        }
       }
       // Optional 1-tap pairing via #pair=<base64json>
       if (location.hash && location.hash.startsWith('#pair=')) {
@@ -6919,9 +6986,22 @@
     if (SyncEngine.isConfigured()) {
       setTimeout(() => SyncEngine.pullUpdates(false), 900);
     }
-    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    if (!window.AndroidBridge && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('./sw.js').then(reg => {
+        reg.addEventListener('updatefound', () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', () => {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              $('updateBannerText').textContent = '✨ Nueva actualización lista para aplicar';
+              $('btnApplyUpdate').textContent = '🔄 Actualizar ahora';
+              $('updateBanner').classList.remove('hidden');
+            }
+          });
+        });
+      }).catch(() => {});
     }
+    setTimeout(() => checkForUpdates(false), 3500);
     // Handle OS PWA Shortcut deep links (?action=capture|bug|idea)
     const act = new URLSearchParams(location.search).get('action');
     if (act === 'capture' || act === 'bug' || act === 'idea') {
