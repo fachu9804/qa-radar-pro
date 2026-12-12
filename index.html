@@ -2919,10 +2919,14 @@
         try { return JSON.parse(localStorage.getItem('qaradar_items') || '[]'); } catch { return []; }
       }
       return new Promise((resolve) => {
-        const tx = this.db.transaction('items', 'readonly');
-        const req = tx.objectStore('items').getAll();
-        req.onsuccess = () => resolve(req.result || []);
-        req.onerror = () => resolve([]);
+        const t = setTimeout(() => resolve([]), 2500);
+        try {
+          const tx = this.db.transaction('items', 'readonly');
+          const req = tx.objectStore('items').getAll();
+          req.onsuccess = () => { clearTimeout(t); resolve(req.result || []); };
+          req.onerror = () => { clearTimeout(t); resolve([]); };
+          tx.onabort = () => { clearTimeout(t); resolve([]); };
+        } catch { clearTimeout(t); resolve([]); }
       });
     },
 
@@ -2934,11 +2938,15 @@
         try { localStorage.setItem('qaradar_items', JSON.stringify(list)); } catch {}
         return;
       }
-      return new Promise((resolve, reject) => {
-        const tx = this.db.transaction('items', 'readwrite');
-        tx.objectStore('items').put(item);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
+      return new Promise((resolve) => {
+        const t = setTimeout(() => resolve(), 2500);
+        try {
+          const tx = this.db.transaction('items', 'readwrite');
+          tx.objectStore('items').put(item);
+          tx.oncomplete = () => { clearTimeout(t); resolve(); };
+          tx.onerror = () => { clearTimeout(t); resolve(); };
+          tx.onabort = () => { clearTimeout(t); resolve(); };
+        } catch { clearTimeout(t); resolve(); }
       });
     },
 
@@ -2949,10 +2957,14 @@
         return;
       }
       return new Promise((resolve) => {
-        const tx = this.db.transaction('items', 'readwrite');
-        tx.objectStore('items').delete(id);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => resolve();
+        const t = setTimeout(() => resolve(), 2500);
+        try {
+          const tx = this.db.transaction('items', 'readwrite');
+          tx.objectStore('items').delete(id);
+          tx.oncomplete = () => { clearTimeout(t); resolve(); };
+          tx.onerror = () => { clearTimeout(t); resolve(); };
+          tx.onabort = () => { clearTimeout(t); resolve(); };
+        } catch { clearTimeout(t); resolve(); }
       });
     },
 
@@ -2962,9 +2974,14 @@
         return;
       }
       return new Promise((resolve) => {
-        const tx = this.db.transaction('items', 'readwrite');
-        tx.objectStore('items').clear();
-        tx.oncomplete = () => resolve();
+        const t = setTimeout(() => resolve(), 2500);
+        try {
+          const tx = this.db.transaction('items', 'readwrite');
+          tx.objectStore('items').clear();
+          tx.oncomplete = () => { clearTimeout(t); resolve(); };
+          tx.onerror = () => { clearTimeout(t); resolve(); };
+          tx.onabort = () => { clearTimeout(t); resolve(); };
+        } catch { clearTimeout(t); resolve(); }
       });
     },
 
@@ -2973,10 +2990,14 @@
         try { return JSON.parse(localStorage.getItem('qaradar_meta_' + key) || 'null'); } catch { return null; }
       }
       return new Promise((resolve) => {
-        const tx = this.db.transaction('meta', 'readonly');
-        const req = tx.objectStore('meta').get(key);
-        req.onsuccess = () => resolve(req.result ? req.result.value : null);
-        req.onerror = () => resolve(null);
+        const t = setTimeout(() => resolve(null), 2500);
+        try {
+          const tx = this.db.transaction('meta', 'readonly');
+          const req = tx.objectStore('meta').get(key);
+          req.onsuccess = () => { clearTimeout(t); resolve(req.result ? req.result.value : null); };
+          req.onerror = () => { clearTimeout(t); resolve(null); };
+          tx.onabort = () => { clearTimeout(t); resolve(null); };
+        } catch { clearTimeout(t); resolve(null); }
       });
     },
 
@@ -2986,10 +3007,14 @@
         return;
       }
       return new Promise((resolve) => {
-        const tx = this.db.transaction('meta', 'readwrite');
-        tx.objectStore('meta').put({ key, value });
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => resolve();
+        const t = setTimeout(() => resolve(), 2500);
+        try {
+          const tx = this.db.transaction('meta', 'readwrite');
+          tx.objectStore('meta').put({ key, value });
+          tx.oncomplete = () => { clearTimeout(t); resolve(); };
+          tx.onerror = () => { clearTimeout(t); resolve(); };
+          tx.onabort = () => { clearTimeout(t); resolve(); };
+        } catch { clearTimeout(t); resolve(); }
       });
     }
   };
@@ -4648,17 +4673,21 @@
 
   function renderAnnotationsToDataUrl(baseSrc, annotations = []) {
     return new Promise((resolve) => {
+      const t = setTimeout(() => resolve(baseSrc), 2500);
       const img = new Image();
       img.onload = () => {
-        const c = document.createElement('canvas');
-        c.width = img.naturalWidth;
-        c.height = img.naturalHeight;
-        const ctx = c.getContext('2d');
-        ctx.drawImage(img, 0, 0);
-        annotations.forEach(a => drawSingleAnnotation(ctx, a, img, c.width, c.height, false));
-        resolve(c.toDataURL('image/png'));
+        clearTimeout(t);
+        try {
+          const c = document.createElement('canvas');
+          c.width = img.naturalWidth;
+          c.height = img.naturalHeight;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          annotations.forEach(a => drawSingleAnnotation(ctx, a, img, c.width, c.height, false));
+          resolve(c.toDataURL('image/png'));
+        } catch { resolve(baseSrc); }
       };
-      img.onerror = () => resolve(baseSrc);
+      img.onerror = () => { clearTimeout(t); resolve(baseSrc); };
       img.src = baseSrc;
     });
   }
@@ -6951,6 +6980,8 @@
     bindEvents();
     refreshInstallUI();
     if ($('appVersionBadge')) $('appVersionBadge').textContent = 'v' + APP_VERSION;
+    applyThemeAndAccent();
+    renderAll(); // Instant 0ms first paint!
     try {
       await DB.init();
       const savedSettings = await DB.getMeta('settings');
@@ -6983,6 +7014,7 @@
     }
     SyncEngine.updateHeaderDot();
     renderAll();
+    console.log('BOOT_OK items=' + state.items.length + ' fallback=' + DB.fallback);
     if (SyncEngine.isConfigured()) {
       setTimeout(() => SyncEngine.pullUpdates(false), 900);
     }
