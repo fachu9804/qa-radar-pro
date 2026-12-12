@@ -1,0 +1,18 @@
+{
+  "name": "QA Radar Pro — Fallos, Mejoras e Ideas",
+  "short_name": "QA Radar",
+  "description": "App móvil interactiva para capturar, recortar, anotar y organizar fallos, mejoras e ideas de tus apps.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#090B10",
+  "theme_color": "#090B10",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
