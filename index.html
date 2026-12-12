@@ -57,8 +57,8 @@
       --radius: 16px;
       --radius-sm: 11px;
       --radius-xs: 8px;
-      --safe-top: env(safe-area-inset-top, 0px);
-      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: max(env(safe-area-inset-top, 0px), var(--android-inset-top, 0px));
+      --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--android-inset-bottom, 0px));
       --nav-h: 66px;
       --header-h: 58px;
       --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Inter, system-ui, sans-serif;
@@ -1120,7 +1120,9 @@
       display: flex;
       flex-direction: column;
       gap: 13px;
+      scrollbar-width: none;
     }
+    .sheet-body::-webkit-scrollbar { display: none; }
     .sheet-foot {
       padding: 11px 16px calc(var(--safe-bottom) + 11px);
       border-top: 1px solid var(--border);
@@ -1477,14 +1479,16 @@
       height: 34px;
       padding: 0 10px;
       border-radius: 10px;
-      background: rgba(255,255,255,0.08);
-      color: #E2E8F0;
+      background: rgba(255,255,255,0.09);
+      color: #F1F5F9;
       font-size: 12.5px;
       font-weight: 700;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .ed-btn:disabled { opacity: 0.34; pointer-events: none; }
     .ed-btn.active { background: var(--accent); color: #fff; }
@@ -1492,6 +1496,23 @@
       background: linear-gradient(135deg, #10B981, #059669);
       color: #fff;
       padding: 0 14px;
+    }
+    .ed-context-bar.crop-mode {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 7px;
+      padding: 8px 10px;
+    }
+    .ed-crop-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+    }
+    .ed-crop-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 8px;
     }
 
     .ed-stage {
@@ -1848,24 +1869,24 @@
     @media (max-width: 480px) {
       .input, .textarea, .select, .search-bar input { font-size: 16px; }
       .two-col { grid-template-columns: 1fr; }
-      .media-actions-row { grid-template-columns: repeat(2, 1fr); }
+      .media-actions-row { grid-template-columns: repeat(4, 1fr); gap: 5px; }
+      .media-btn { padding: 8px 4px; font-size: 10.5px; }
       .export-grid { grid-template-columns: 1fr; }
       .speed-dial-grid { gap: 8px; }
       .ed-btn { padding: 0 8px; font-size: 12px; }
-      .ed-btn.save { padding: 0 11px; }
-      .quick-kpi-strip { gap: 5px; }
-      .qk-pill { padding: 7px 7px; }
-    }
-    @media (max-width: 390px) {
-      .top-header { padding-left: 10px; padding-right: 10px; }
-      .project-select { max-width: 112px; font-size: 13.5px; }
-      .session-pill-btn { padding: 0 8px; }
-      #sessionBtnText { display: none; }
-      .session-pill-btn.live #sessionBtnText { display: inline; }
+      .ed-btn.save { padding: 0 12px; }
+      #btnTheme { display: none; }
       .install-pill-btn span.inst-txt { display: none; }
       .install-pill-btn { padding: 0 9px; }
-      .icon-btn { width: 33px; height: 33px; }
-      .tool-btn { min-width: 50px; }
+      #sessionBtnText { display: none; }
+      .session-pill-btn.live #sessionBtnText { display: inline; }
+      .session-pill-btn { padding: 0 9px; }
+    }
+    @media (max-width: 390px) {
+      .top-header { padding-left: 12px; padding-right: 12px; }
+      .project-select { max-width: 158px; font-size: 14.5px; }
+      .icon-btn { width: 34px; height: 34px; }
+      .tool-btn { min-width: 52px; }
     }
   </style>
 </head>
@@ -1937,14 +1958,15 @@
   <section id="filterZone" class="filter-zone">
     <div class="search-bar">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:var(--text-3);flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-      <input id="searchInput" type="search" placeholder="Buscar fallos, mejoras, #tags, pantallas..." autocomplete="off" />
+      <input id="searchInput" type="search" placeholder="Buscar fallos, mejoras, #tags..." autocomplete="off" />
       <button id="btnSearchClear" class="hidden" style="color:var(--text-3);padding:4px;font-size:14px" title="Limpiar">✕</button>
       <button id="btnVoiceSearch" style="color:var(--text-2);padding:4px" title="Buscar por voz">🎙️</button>
+      <button id="btnToggleFilters" class="mini-act-btn" style="height:28px;padding:0 8px;font-size:11.5px" title="Más filtros y orden">🎛️</button>
     </div>
 
     <div id="chipRail" class="chip-rail hide-scroll"></div>
 
-    <div class="subfilter-row hide-scroll">
+    <div id="subfilterRow" class="subfilter-row hide-scroll hidden">
       <select id="filterPlatform" class="mini-select" aria-label="Filtrar plataforma"></select>
       <select id="filterStatus" class="mini-select" aria-label="Filtrar estado">
         <option value="all">Estado: Todos</option>
@@ -2300,9 +2322,13 @@
 <div id="editorModal" class="editor-overlay hidden">
   <div class="ed-top">
     <div class="ed-top-group">
-      <button id="edCancel" class="ed-btn">✕</button>
-      <button id="edUndo" class="ed-btn" title="Deshacer" disabled>↶</button>
-      <button id="edRedo" class="ed-btn" title="Rehacer" disabled>↷</button>
+      <button id="edCancel" class="ed-btn" title="Cerrar">✕</button>
+      <button id="edUndo" class="ed-btn" title="Deshacer" disabled>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+      </button>
+      <button id="edRedo" class="ed-btn" title="Rehacer" disabled>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
+      </button>
     </div>
     <div class="ed-top-group">
       <button id="edCompareOrig" class="ed-btn" title="Mantener para ver original">👁️ Orig</button>
@@ -2448,10 +2474,21 @@
       <button id="btnSettingsClose" class="icon-btn" style="width:32px;height:32px">✕</button>
     </div>
     <div class="sheet-body">
-      <div class="panel-card" style="margin:0;background:linear-gradient(135deg,var(--accent-soft),rgba(56,189,248,0.1));border-color:var(--accent)">
+      <div class="panel-card" id="setInstallCard" style="margin:0;background:linear-gradient(135deg,var(--accent-soft),rgba(56,189,248,0.1));border-color:var(--accent)">
         <div class="panel-title" style="margin-bottom:6px"><span>📲 Instalar como App (PC y Móvil)</span><span id="pwaStatusBadge" class="badge-id">Web</span></div>
         <p style="margin:0 0 10px;font-size:12px;color:var(--text-2)">Instálala en el escritorio de Windows/Mac o en la pantalla de inicio de tu teléfono para abrirla en ventana propia, a pantalla completa y sin internet.</p>
         <button id="btnSetInstallApp" class="btn btn-primary btn-block">📲 Instalar QA Radar Pro ahora</button>
+      </div>
+
+      <div class="two-col">
+        <div class="field">
+          <span class="field-label">Apariencia</span>
+          <button id="btnSetThemeToggle" class="btn btn-secondary" style="width:100%">🌙 Tema: Oscuro</button>
+        </div>
+        <div class="field">
+          <span class="field-label">Vista en PC</span>
+          <button id="btnToggleMobileFrame" class="btn btn-secondary" style="width:100%">📱 Marco Móvil: OFF</button>
+        </div>
       </div>
 
       <div class="field">
@@ -2466,19 +2503,13 @@
         </div>
       </div>
 
-      <div class="two-col">
-        <div class="field">
-          <span class="field-label">Calidad de capturas</span>
-          <select id="setImgQuality" class="select">
-            <option value="1600">HD Ligero (1600px · Compacto)</option>
-            <option value="2400">Ultra HD 2K (2400px · PNG Nítido)</option>
-            <option value="3840">Original 4K (3840px · Sin pérdida)</option>
-          </select>
-        </div>
-        <div class="field">
-          <span class="field-label">Vista en PC</span>
-          <button id="btnToggleMobileFrame" class="btn btn-secondary" style="width:100%">📱 Marco Móvil: OFF</button>
-        </div>
+      <div class="field">
+        <span class="field-label">Calidad de capturas</span>
+        <select id="setImgQuality" class="select">
+          <option value="1600">HD Ligero (1600px · Compacto)</option>
+          <option value="2400">Ultra HD 2K (2400px · PNG Nítido)</option>
+          <option value="3840">Original 4K (3840px · Sin pérdida)</option>
+        </select>
       </div>
 
       <div class="field">
@@ -2719,8 +2750,27 @@
     }
   }
 
-  function downloadFile(content, filename, mime = 'text/plain;charset=utf-8') {
+  function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result).split(',')[1] || '');
+      r.onerror = reject;
+      r.readAsDataURL(blob);
+    });
+  }
+
+  async function downloadFile(content, filename, mime = 'text/plain;charset=utf-8') {
     const blob = content instanceof Blob ? content : new Blob([content], { type: mime });
+    if (window.AndroidBridge?.saveFile) {
+      try {
+        const b64 = await blobToBase64(blob);
+        const saved = window.AndroidBridge.saveFile(filename, mime, b64);
+        if (saved) {
+          showToast(`Guardado en Descargas: ${filename} ✓`, 'ok');
+          return;
+        }
+      } catch {}
+    }
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -2914,6 +2964,13 @@
   }
 
   async function copyImageDataUrl(dataUrl) {
+    if (window.AndroidBridge?.shareContent) {
+      try {
+        const b64 = String(dataUrl).split(',')[1] || '';
+        window.AndroidBridge.shareContent('Captura anotada — QA Radar Pro', '', b64);
+        return true;
+      } catch {}
+    }
     try {
       if (navigator.clipboard?.write && window.ClipboardItem) {
         const blob = dataUrlToBlob(dataUrl);
@@ -2922,7 +2979,7 @@
         return true;
       }
     } catch {}
-    showToast('Tu navegador no permite copiar PNG directo; usa ⬇️ Descargar', 'err');
+    showToast('Usa ⬇️ Descargar para guardar la imagen PNG', 'err');
     return false;
   }
 
@@ -3216,6 +3273,10 @@
     $('metaThemeColor').setAttribute('content', state.settings.theme === 'light' ? '#F3F5FA' : '#090B10');
     document.body.classList.toggle('mobile-frame-on', !!state.settings.mobileFrame);
     $('btnToggleMobileFrame').textContent = `📱 Marco Móvil: ${state.settings.mobileFrame ? 'ON' : 'OFF'}`;
+    if ($('btnSetThemeToggle')) {
+      $('btnSetThemeToggle').textContent = state.settings.theme === 'light' ? '☀️ Tema: Claro' : '🌙 Tema: Oscuro';
+    }
+    try { window.AndroidBridge?.setTheme?.(state.settings.theme || 'dark'); } catch {}
   }
 
   function renderHeaderAndSelectors() {
@@ -3239,9 +3300,14 @@
     const hasDemo = state.items.some(x => x.isDemo);
     $('demoBanner').classList.toggle('hidden', !hasDemo);
 
-    // Filter reset button
+    // Filter reset button & filter toggle badge
+    const hasSubFilters = state.platformFilter !== 'all' || state.statusFilter !== 'all' || state.sort !== 'newest';
     const hasFilters = state.search || state.chipFilter !== 'all' || state.platformFilter !== 'all' || state.statusFilter !== 'all';
     $('btnResetFilters').classList.toggle('hidden', !hasFilters);
+    if ($('btnToggleFilters')) {
+      $('btnToggleFilters').style.border = hasSubFilters ? '1px solid var(--accent)' : 'none';
+      $('btnToggleFilters').style.color = hasSubFilters ? 'var(--accent)' : '';
+    }
 
     // Session banner
     if (state.activeSession) {
@@ -3307,22 +3373,8 @@
   function renderFeed() {
     const items = getFilteredItems();
     const host = $('view-feed');
-    const base = state.projectFilter === 'all' ? state.items : state.items.filter(x => x.project === state.projectFilter);
-    const nOpen = base.filter(x => x.status !== 'done' && x.status !== 'discarded').length;
-    const nCrit = base.filter(x => (x.priority === 'P0' || x.priority === 'P1') && x.status !== 'done' && x.status !== 'discarded').length;
-    const nShots = base.reduce((acc, x) => acc + (x.images?.length || 0), 0);
-    const nDone = base.filter(x => x.status === 'done').length;
-
-    const stripHtml = base.length ? `
-      <div class="quick-kpi-strip">
-        <button class="qk-pill" onclick="window.__qaQuickChip('open')"><strong style="color:var(--accent)">${nOpen}</strong><span>Abiertos</span></button>
-        <button class="qk-pill" onclick="window.__qaQuickChip('critical')"><strong style="color:var(--bug)">${nCrit}</strong><span>🔥 P0/P1</span></button>
-        <button class="qk-pill" onclick="window.__qaQuickChip('hasimg')"><strong style="color:var(--idea)">${nShots}</strong><span>📸 Capturas</span></button>
-        <button class="qk-pill" onclick="window.__qaQuickStatus('done')"><strong style="color:var(--ok)">${nDone}</strong><span>✅ Listos</span></button>
-      </div>` : '';
-
     if (items.length === 0) {
-      host.innerHTML = stripHtml + `
+      host.innerHTML = `
         <div class="empty-state">
           <div class="empty-ico">🎯</div>
           <strong style="font-size:16px;color:var(--text)">Sin registros con este filtro</strong>
@@ -3332,7 +3384,7 @@
       return;
     }
 
-    host.innerHTML = stripHtml + `<div class="feed-grid">${items.map(renderCardHtml).join('')}</div>`;
+    host.innerHTML = `<div class="feed-grid">${items.map(renderCardHtml).join('')}</div>`;
   }
 
   function renderCardHtml(it) {
@@ -4760,16 +4812,21 @@
 
     renderContextBar() {
       const bar = $('edContextBar');
+      bar.classList.toggle('crop-mode', this.tool === 'crop');
       if (this.tool === 'crop') {
         const ratios = ['free', '16:9', '9:16', '4:3', '1:1'];
         bar.innerHTML = `
-          ${ratios.map(r => `<button class="ed-btn ${this.cropAspect===r?'active':''}" onclick="window.__edCropRatio('${r}')">${r==='free'?'Libre':r}</button>`).join('')}
-          <span class="ed-sep"></span>
-          <button class="ed-btn" onclick="window.__edTransform('rot90')" title="Rotar 90°">↻ 90°</button>
-          <button class="ed-btn" onclick="window.__edTransform('fliph')" title="Voltear horizontal">⇄</button>
-          <button class="ed-btn" onclick="window.__edTransform('flipv')" title="Voltear vertical">⇅</button>
-          <span class="ed-sep"></span>
-          <button class="ed-btn save" onclick="window.__edApplyCrop()">✓ Aplicar recorte</button>
+          <div class="ed-crop-row hide-scroll">
+            ${ratios.map(r => `<button class="ed-btn ${this.cropAspect===r?'active':''}" onclick="window.__edCropRatio('${r}')">${r==='free'?'Libre':r}</button>`).join('')}
+            <span class="ed-sep"></span>
+            <button class="ed-btn" onclick="window.__edTransform('rot90')" title="Rotar 90°">↻ 90°</button>
+            <button class="ed-btn" onclick="window.__edTransform('fliph')" title="Voltear horizontal">⇄</button>
+            <button class="ed-btn" onclick="window.__edTransform('flipv')" title="Voltear vertical">⇅</button>
+          </div>
+          <div class="ed-crop-actions">
+            <button class="ed-btn" onclick="window.__edCropRatio('free')">↺ Restablecer</button>
+            <button class="ed-btn save" onclick="window.__edApplyCrop()">✓ Aplicar recorte</button>
+          </div>
         `;
         return;
       }
@@ -5607,10 +5664,16 @@
 
     // Header actions
     $('projectFilterSelect').addEventListener('change', (e) => { state.projectFilter = e.target.value; renderAll(); });
-    $('btnTheme').addEventListener('click', async () => {
+    const toggleThemeFn = async () => {
       state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
       applyThemeAndAccent();
       await DB.setMeta('settings', state.settings);
+    };
+    $('btnTheme').addEventListener('click', toggleThemeFn);
+    $('btnSetThemeToggle').addEventListener('click', toggleThemeFn);
+    $('btnToggleFilters').addEventListener('click', () => {
+      $('subfilterRow').classList.toggle('hidden');
+      haptic(6);
     });
     $('btnSettings').addEventListener('click', openSettings);
     $('btnSettingsClose').addEventListener('click', () => $('settingsModal').classList.add('hidden'));
@@ -5933,6 +5996,13 @@
       const it = state.items.find(x => x.id === state.detailId);
       if (!it) return;
       const text = buildAIPromptMarkdown([it]);
+      if (window.AndroidBridge?.shareContent) {
+        try {
+          const imgB64 = it.images?.[0]?.src ? (String(it.images[0].src).split(',')[1] || '') : '';
+          window.AndroidBridge.shareContent(it.title, text, imgB64);
+          return;
+        } catch {}
+      }
       if (navigator.share) {
         try {
           const shareData = { title: it.title, text };
@@ -6184,12 +6254,14 @@
   let deferredInstallPrompt = null;
 
   function isStandaloneApp() {
-    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    return !!window.AndroidBridge || window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   }
 
   function refreshInstallUI() {
     const installed = isStandaloneApp();
     $('btnInstallApp').classList.toggle('hidden', installed);
+    const card = $('setInstallCard');
+    if (card && window.AndroidBridge) card.classList.add('hidden');
     const badge = $('pwaStatusBadge');
     const setBtn = $('btnSetInstallApp');
     if (badge) badge.textContent = installed ? '✓ Instalada' : (deferredInstallPrompt ? 'Lista para instalar' : 'PWA Web');
@@ -6198,6 +6270,29 @@
       setBtn.disabled = installed;
     }
   }
+
+  // Native Android hardware/gesture Back button support
+  window.__qaHandleBack = () => {
+    if (Editor.open) {
+      if (!$('edTextPop').classList.contains('hidden')) { $('edTextPop').classList.add('hidden'); return true; }
+      Editor.close();
+      return true;
+    }
+    if (!$('lightboxModal').classList.contains('hidden')) { Lightbox.close(); return true; }
+    if (!$('speedDial').classList.contains('hidden')) { closeSpeedDial(); return true; }
+    const modals = ['installModal','statusModal','blankCanvasModal','compareModal','sessionModal','settingsModal','composerModal','detailModal'];
+    for (const m of modals) {
+      if (!$(m).classList.contains('hidden')) {
+        if (m === 'composerModal') closeComposer();
+        else $(m).classList.add('hidden');
+        if (m === 'detailModal') state.detailId = null;
+        return true;
+      }
+    }
+    if (state.multiSelect) { state.multiSelect = false; state.selectedIds.clear(); renderAll(); return true; }
+    if (state.tab !== 'feed') { state.tab = 'feed'; renderAll(); return true; }
+    return false;
+  };
 
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
